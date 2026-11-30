@@ -44,13 +44,14 @@ A previous-generation example used a four-bar mechanism. Research notes suggest 
 
 A Python-based interactive mechanism viewer was developed to investigate candidate TAB motion paths before detailed CAD design. The tool uses cross-sectional curves exported from CATIA through DXF/CSV and supports:
 
-- Interactive four-bar, Watt II and Stephenson III linkage configurations, joint placement and motion preview.
+- Interactive four-bar, Watt I, Watt II and Stephenson III linkage configurations, joint placement and motion preview.
 - Curve classification, geometry cleanup, optional snapping and closed-position mounting regions.
 - Sampled 2D clearance and interference checks, trajectory visualization and candidate comparison.
 - Local pivot refinement, link-length ratios and ideal quasi-static input torque screening.
 - V10: reusable geometry presets, candidate-specific geometry snapshots, motion recording and output-file management.
+- V11: concealed-hinge Watt I topology with two moving ternary links, a moving TAB carrier, seven editable revolute joints, and a normalized example. Both loop closures are checked at every sampled pose.
 
-[View the V10 Python source](TAB_Hinge_Viewer_V10.py) · [Previous V9 source](TAB_Hinge_Viewer_V9.py)
+[View the V11 Python source](TAB_Hinge_Viewer_V11.py) · [Previous V10 source](TAB_Hinge_Viewer_V10.py) · [V9 source](TAB_Hinge_Viewer_V9.py)
 
 The viewer is a preliminary design aid; it does not demonstrate a validated hinge. The collision model is based on sampled two-dimensional curves, and the handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
 
@@ -66,7 +67,7 @@ Place the Python file alongside `TAB_Hinge_Section.csv` with columns `CurveID,X,
 
 ```powershell
 python -m pip install numpy pandas matplotlib shapely pillow
-python TAB_Hinge_Viewer_V10.py
+python TAB_Hinge_Viewer_V11.py
 ```
 
 The Files / Recording tab displays actual output locations. Saved JSON files and CSV comparison exports remain local; recording output is stored in `TAB_Hinge_Recordings`. Optional MP4 conversion requires FFmpeg on PATH.
