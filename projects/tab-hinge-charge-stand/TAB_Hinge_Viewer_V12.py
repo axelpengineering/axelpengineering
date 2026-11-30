@@ -389,7 +389,7 @@ class App:
                     if s.get('mechanism'): self.mechanism=Mechanism(s['mechanism']['mode'],s['mechanism']['points'])
                     elif s.get('fourbar') is not None: self.mechanism=Mechanism('4-bar',dict(zip(JOINTS['4-bar'],s['fourbar'])))
             except (ValueError,TypeError,KeyError,OSError) as e: print('Project load warning:',e)
-        design_path=next((p for p in (self.designfile,self.folder/'TAB_Hinge_Designs_V10.json',self.folder/'TAB_Hinge_Designs_V9.json',self.folder/'TAB_Hinge_Designs_V8.json',self.folder/'TAB_Hinge_Designs_V7_1.json',self.folder/'TAB_Hinge_Designs_V7.json',self.folder/'TAB_Hinge_Designs_V6.json') if p.exists()),self.designfile)
+        design_path=next((p for p in (self.designfile,self.folder/'TAB_Hinge_Designs_V11.json',self.folder/'TAB_Hinge_Designs_V10.json',self.folder/'TAB_Hinge_Designs_V9.json',self.folder/'TAB_Hinge_Designs_V8.json',self.folder/'TAB_Hinge_Designs_V7_1.json',self.folder/'TAB_Hinge_Designs_V7.json',self.folder/'TAB_Hinge_Designs_V6.json') if p.exists()),self.designfile)
         if design_path.exists():
             try:
                 self.designs=json.loads(design_path.read_text()).get('designs',[])
@@ -707,7 +707,7 @@ class App:
         x,y,a=[v.get() for v in self.manual]; t=np.deg2rad(a); R=np.array([[np.cos(t),-np.sin(t)],[np.sin(t),np.cos(t)]]); return R,self.pivot-R@self.pivot+np.array([x,y]),a,{},None
     def draw_joints(self,j,m):
         show=self.show_links.get() and bool(j)
-        mode=m.mode if m is not None else self.mode.get()
+        mode=self.mode.get() if self.pending is not None else (m.mode if m is not None else self.mode.get())
         ground=ground_joint_keys(mode); tab=set(carrier_edge(mode))
         def marker_data(artist,keys):
             pts=np.asarray([j[k] for k in keys if k in j],float)
@@ -837,7 +837,7 @@ class App:
         ground={frozenset(('A','D'))}
         if m.mode not in ('4-bar','Watt I'):ground.add(frozenset(('A','G')))
         width=float(s.get('link_half_width',0.))
-        pin_exclusion=max(float(s['threshold'])+width,1e-6)
+        pin_exclusion=max(float(s['threshold'])+width+1e-4,1e-6)
         obstacles={}
         for a,b in m.links():
             edge=frozenset((a,b))
