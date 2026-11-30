@@ -1231,9 +1231,9 @@ class App:
     def export_designs(self):
         path=self.folder/'TAB_Hinge_Design_Comparison_V13.csv'
         with path.open('w',newline='',encoding='utf-8') as f:
-            w=csv.writer(f); w.writerow(['Name','Type','Parent','Shortlist','Safe opening deg','Direction','Input deg','Safe min clearance mm','Transmission deg','Fail samples','Total samples','Settings','Geometry signature','Closed joints mm','First loop classification','s mm','p mm','q mm','l mm','p/s','q/s','l/s'])
+            w=csv.writer(f); w.writerow(['Name','Type','Parent','Shortlist','Safe opening deg','Direction','Input deg','Safe min clearance mm','Safe clearance pair','Full scan minimum clearance mm','Full scan minimum pair','Transmission deg','Fail samples','Total samples','Settings','Geometry signature','Closed joints mm','First loop classification','s mm','p mm','q mm','l mm','p/s','q/s','l/s'])
             for d in self.designs:
-                r=d['metrics'];b=r['best'];w.writerow([d['name'],d['mode'],d.get('parent'),d.get('shortlist'),b['safe'],b['direction'],b['safe_input'],b['clear'],b['quality'],r['hits'],r['total'],json.dumps(r['settings']),d['signature'],json.dumps(d['points']),*self.export_link_info(d)])
+                r=d['metrics'];b=r['best'];w.writerow([d['name'],d['mode'],d.get('parent'),d.get('shortlist'),b['safe'],b['direction'],b['safe_input'],b['clear'],b.get('clear_pair'),r.get('global_clear'),r.get('global_clear_pair'),b['quality'],r['hits'],r['total'],json.dumps(r['settings']),d['signature'],json.dumps(d['points']),*self.export_link_info(d)])
         self.status.set('Exported '+str(path.resolve()))
 
 
