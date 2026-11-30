@@ -1,8 +1,8 @@
 # TAB Hinge & Charge Stand — Concept Development
 
 **Blue Sky Solar Racing · Solar vehicle body integration · Started November 2026**  
-**Project phase: problem definition, functional requirements and preliminary benchmarking.**  
-*No final mechanism, detailed CATIA design, validated kinematics, fabricated prototype or FEA results yet.*
+**Project phase: requirements, benchmarking and preliminary 2D mechanism synthesis.**  
+*No final mechanism, detailed CATIA hinge design, validated 3D kinematics, fabricated prototype or FEA results yet.*
 
 ## Problem and engineering context
 
@@ -40,13 +40,38 @@ Early research is comparing previous Blue Sky Solar and other teams' systems by 
 
 A previous-generation example used a four-bar mechanism. Research notes suggest its split line was determined primarily by composite manufacturing draft analysis, which motivates considering kinematics, stiffness and solar coverage more explicitly for the next-generation system. This is a **benchmarking observation**, not a decision to reuse that geometry.
 
+## Preliminary mechanism synthesis software
+
+A Python-based interactive mechanism viewer was developed to investigate candidate TAB motion paths before detailed CAD design. The tool uses cross-sectional curves exported from CATIA through DXF/CSV and supports:
+
+- Interactive four-bar, Watt II and Stephenson III linkage configurations, joint placement and motion preview.
+- Curve classification, geometry cleanup, optional snapping and closed-position mounting regions.
+- Sampled 2D clearance and interference checks, trajectory visualization and candidate comparison.
+- Local pivot refinement, link-length ratios and ideal quasi-static input torque screening.
+- V10: reusable geometry presets, candidate-specific geometry snapshots, motion recording and output-file management.
+
+[View the V10 Python source](TAB_Hinge_Viewer_V10.py) · [Previous V9 source](TAB_Hinge_Viewer_V9.py)
+
+The viewer is a preliminary design aid; it does not demonstrate a validated hinge. The collision model is based on sampled two-dimensional curves, and the handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
+
+### Running the viewer
+
+Place the Python file alongside `TAB_Hinge_Section.csv` with columns `CurveID,X,Y`. Install dependencies with:
+
+```powershell
+python -m pip install numpy pandas matplotlib shapely pillow
+python TAB_Hinge_Viewer_V10.py
+```
+
+The Files / Recording tab displays actual output locations. Saved JSON files and CSV comparison exports remain local; recording output is stored in `TAB_Hinge_Recordings`. Optional MP4 conversion requires FFmpeg on PATH.
+
 ## Future development log
 
 | Stage | Status | Evidence to add here |
 | --- | --- | --- |
 | Requirements and preliminary benchmarking | **In progress** | Finalized FOCs, comparison matrix and team feedback |
-| Concept generation and down-selection | Not yet completed | Mechanism sketches, concept options and decision matrix |
-| Kinematics / packaging | Planned | Motion studies and clearance envelopes in CATIA |
+| Concept generation and down-selection | **In progress** | Mechanism alternatives and decision matrix |
+| Kinematics / packaging | **Preliminary 2D screening in progress** | Detailed CATIA motion studies and clearance validation |
 | Structural analysis | Planned | Load paths, fastener and composite hardpoint assessment, ANSYS FEA |
 | Prototyping | Planned | Mechanism and charging-stand prototypes, testing observations |
 | Integration and validation | Planned | Installation, motion testing, measured opening effort and design review |
@@ -59,6 +84,6 @@ As development progresses, this page can include **concept sketches**, **TAB/BAB
 
 **Mechanism conceptualization · Functional requirements · Benchmarking · Kinematics planning · Composites interfaces · Design for Assembly · Structural load-path thinking · Cross-team integration**
 
-*This is an ongoing collaborative student design-team project; individual contributions are described as requirements and early research rather than claiming a completed hinge.*
+*This is an ongoing collaborative student design-team project; individual contributions include requirements, early research and preliminary mechanism-synthesis software rather than claiming a completed hinge.*
 
 [← Back to main engineering portfolio](../../README.md)
