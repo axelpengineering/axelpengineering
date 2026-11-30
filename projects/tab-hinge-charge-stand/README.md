@@ -50,10 +50,11 @@ A Python-based interactive mechanism viewer was developed to investigate candida
 - Local pivot refinement, link-length ratios and ideal quasi-static input torque screening.
 - V10: reusable geometry presets, candidate-specific geometry snapshots, motion recording and output-file management.
 - V11: concealed-hinge Watt I topology with two moving ternary links, a moving TAB carrier, seven editable revolute joints, and a normalized example. Both loop closures are checked at every sampled pose.
+- V12: global joint/link label toggle; distinct square ground-pivot, triangular TAB-attachment and circular moving-joint markers; optional optimizer projection onto the nearest assigned TAB/BAB curve; and sampled TAB-versus-moving-link collision checks with an adjustable link half-width.
 
-[View the V11 Python source](TAB_Hinge_Viewer_V11.py) · [Previous V10 source](TAB_Hinge_Viewer_V10.py) · [V9 source](TAB_Hinge_Viewer_V9.py)
+[View the V12 Python source](TAB_Hinge_Viewer_V12.py) · [Previous V11 source](TAB_Hinge_Viewer_V11.py) · [V10 source](TAB_Hinge_Viewer_V10.py)
 
-The viewer is a preliminary design aid; it does not demonstrate a validated hinge. The collision model is based on sampled two-dimensional curves, and the handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
+The viewer is a preliminary design aid; it does not demonstrate a validated hinge. Collision checks are sampled in 2D. Link collision uses centreline geometry by default; enter half the physical link width to check a buffered link envelope. The TAB carrier, abstract ground-reference segments and configured TAB pin-contact zones are excluded from link collision checks. The handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
 
 ### Four-bar motion demonstration
 
@@ -67,7 +68,7 @@ Place the Python file alongside `TAB_Hinge_Section.csv` with columns `CurveID,X,
 
 ```powershell
 python -m pip install numpy pandas matplotlib shapely pillow
-python TAB_Hinge_Viewer_V11.py
+python TAB_Hinge_Viewer_V12.py
 ```
 
 The Files / Recording tab displays actual output locations. Saved JSON files and CSV comparison exports remain local; recording output is stored in `TAB_Hinge_Recordings`. Optional MP4 conversion requires FFmpeg on PATH.
