@@ -837,14 +837,14 @@ class App:
         ground={frozenset(('A','D'))}
         if m.mode not in ('4-bar','Watt I'):ground.add(frozenset(('A','G')))
         width=float(s.get('link_half_width',0.))
-        pin_exclusion=max(float(s['threshold'])+width+1e-4,1e-6)
+        pin_exclusion=max(float(s['threshold'])+width+0.01,1e-3)
         obstacles={}
         for a,b in m.links():
             edge=frozenset((a,b))
             if edge==carrier or edge in ground or a not in j or b not in j:continue
             link=LineString([j[a],j[b]])
             for key in (a,b):
-                if key in tab_joints:link=link.difference(Point(j[key]).buffer(pin_exclusion))
+                if key in tab_joints:link=link.difference(Point(j[key]).buffer(pin_exclusion,resolution=32))
             if link.is_empty:continue
             if width>0:link=link.buffer(width)
             if not link.is_empty:obstacles[f'Link {a}{b}']=link
