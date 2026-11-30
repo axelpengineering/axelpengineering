@@ -390,7 +390,7 @@ class App:
         if not messagebox.askyesno('Exclude curves',f'Exclude {len(keys)} {label} curves? Original CSV is untouched. Undo restores this batch.',parent=self.root):return
         self.undo_stack.append(set(keys)); self.deleted.update(keys)
         for k in keys:self.curves.pop(k,None)
-        self.geometry_changed(); self.status.set(f'Excluded {len(keys)} curves. Save project to retain exclusions.')
+        self.geometry_changed(); self.status.set(f'Excluded {len(keys)} curves. Geometry auto-saved in V10.')
     def undo_delete(self):
         if not self.undo_stack:return self.status.set('No deletion to undo this session. Use Restore all if needed.')
         keys=self.undo_stack.pop(); self.deleted.difference_update(keys); self.curves={k:v for k,v in self.all_curves.items() if k not in self.deleted}; self.geometry_changed(); self.status.set(f'Restored {len(keys)} curves.')
@@ -1315,6 +1315,7 @@ class ViewerV10(App):
 
     def start_record(self):
         if self._recording:return
+        if self._frames and not messagebox.askyesno('Unsaved recording','Discard unsaved frames and start again?',parent=self.root):return
         try:
             from PIL import Image
         except ImportError:return self.rec_status.set('Install Pillow: python -m pip install pillow')
@@ -1349,8 +1350,8 @@ class ViewerV10(App):
             self._timer=self.root.after(200,self.capture_frame)
         except Exception as e:
             self._recording=False
-            self.start_btn.configure(state='normal');self.stop_btn.configure(state='disabled')
-            self.rec_status.set('Recording error: '+str(e))
+            self.start_btn.configure(state='normal');self.stop_btn.configure(state='normal' if self._frames else 'disabled')
+            self.rec_status.set('Recording error: '+str(e)+' | Stop and save to recover captured frames.')
 
     def stop_record(self):
         if not self._recording and not self._frames:return
@@ -1380,10 +1381,13 @@ class ViewerV10(App):
             self.status.set(msg)
             self._frames=[];self._samples=[]
             self.refresh_files()
-        except (OSError,ValueError) as e:self.rec_status.set('Save failed; frames retained: '+str(e))
+        except (OSError,ValueError) as e:
+            self.stop_btn.configure(state='normal')
+            self.rec_status.set('Save failed; frames retained. Retry Stop and save: '+str(e))
 
     def close_viewer(self):
         if self._recording:self.stop_record()
+        if self._frames and not messagebox.askyesno('Unsaved recording','Close and discard unsaved recording frames?',parent=self.root):return
         try:self.save_state()
         except (OSError,ValueError):
             if not messagebox.askyesno('Save failed','Close without saving?',parent=self.root):return
