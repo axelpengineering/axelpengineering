@@ -54,6 +54,12 @@ A Python-based interactive mechanism viewer was developed to investigate candida
 
 The viewer is a preliminary design aid; it does not demonstrate a validated hinge. The collision model is based on sampled two-dimensional curves, and the handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
 
+### Four-bar motion demonstration
+
+[Watch the 17-second TAB hinge simulation (MP4)](TAB_Hinge_Demo.mp4)
+
+This screen recording illustrates preliminary four-bar motion-path exploration in the interactive viewer. It is a concept-stage demonstration, not a validated collision-free or production-ready mechanism. The portfolio copy is compressed for convenient playback.
+
 ### Running the viewer
 
 Place the Python file alongside `TAB_Hinge_Section.csv` with columns `CurveID,X,Y`. Install dependencies with:
