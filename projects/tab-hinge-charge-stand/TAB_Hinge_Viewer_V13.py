@@ -963,11 +963,13 @@ class App:
                 self.collision_label.set(text+'\n'+ '; '.join(counts)+tail)
         except ValueError as e:self.collision_label.set(str(e))
     def evaluate(self,m,s):
-        self.validate_region(m.p,s); branches=self.branches(m,s); results=[]; all_hits=[]; total=0; all_d=[]; max_rot=0
+        self.validate_region(m.p,s); branches=self.branches(m,s); results=[]; all_hits=[]; total=0; all_d=[]; pair_minima={}; max_rot=0
         for branch,end,direction in zip(branches,(s['lo'],s['hi']),('CW','CCW')):
             safe=0.; safe_input=0.; safe_reach=0.; safe_d=[]; qualities=[]; first=None; failed=False; count=0; last=0.; last_rot=0.; prev=0.
             for theta,r in branch:
                 d,hit,pair_values,_=self.collision_measure(r,theta,s,m); total+=1; last=theta
+                for pair_name_value,pair_distance in pair_values.items():
+                    pair_minima[pair_name_value]=min(pair_minima.get(pair_name_value,float('inf')),pair_distance)
                 pair_name=min(pair_values,key=pair_values.get) if pair_values else None
                 raw=r[2]; rot=prev+((raw-prev+180)%360-180); prev=rot; last_rot=rot; max_rot=max(max_rot,abs(rot))
                 if d is not None:all_d.append((d,pair_name))
@@ -994,7 +996,7 @@ class App:
         best=max(results,key=lambda b:(b['safe'],b['clear'] if b['clear'] is not None else -1,b['quality'] if b['quality'] is not None else -1))
         global_item=min(all_d,key=lambda item:item[0]) if all_d else (None,None)
         return dict(best=best,branches=results,hits=len(all_hits),total=total,
-                    global_clear=global_item[0],global_clear_pair=global_item[1],
+                    global_clear=global_item[0],global_clear_pair=global_item[1],pair_minima=pair_minima,
                     max_rot=max_rot,marks=all_hits,settings=s)
     def scan_text(self,r):
         if not r:return 'No scan.'
@@ -1006,6 +1008,9 @@ class App:
                f"Full scan minimum clearance: {fmt(r['global_clear'])} mm{global_pair}"]
         for a in r['branches']:
             first=a['first']; lines.append(f"{a['direction']}: reaches input {a['reach']:.1f}°"+(' (closure limit)' if a['stopped'] else '')+(f"; first fail {first['angle']:.1f}°: {', '.join(first['groups'])}" if first else '; no sampled violation'))
+        tightest=sorted(r.get('pair_minima',{}).items(),key=lambda item:item[1])[:6]
+        if tightest:
+            lines.append('Tightest pair clearances (full scan): '+' | '.join(f'{name}: {value:.2f} mm' for name,value in tightest))
         return '\n'.join(lines)
     def run_scan(self):
         if not self.mechanism:self.status.set('Configure a mechanism first.');return None
@@ -1235,9 +1240,9 @@ class App:
     def export_designs(self):
         path=self.folder/'TAB_Hinge_Design_Comparison_V13.csv'
         with path.open('w',newline='',encoding='utf-8') as f:
-            w=csv.writer(f); w.writerow(['Name','Type','Parent','Shortlist','Safe opening deg','Direction','Input deg','Safe min clearance mm','Safe clearance pair','Full scan minimum clearance mm','Full scan minimum pair','Transmission deg','Fail samples','Total samples','Settings','Geometry signature','Closed joints mm','First loop classification','s mm','p mm','q mm','l mm','p/s','q/s','l/s'])
+            w=csv.writer(f); w.writerow(['Name','Type','Parent','Shortlist','Safe opening deg','Direction','Input deg','Safe min clearance mm','Safe clearance pair','Full scan minimum clearance mm','Full scan minimum pair','Pair minimum clearances mm','Transmission deg','Fail samples','Total samples','Settings','Geometry signature','Closed joints mm','First loop classification','s mm','p mm','q mm','l mm','p/s','q/s','l/s'])
             for d in self.designs:
-                r=d['metrics'];b=r['best'];w.writerow([d['name'],d['mode'],d.get('parent'),d.get('shortlist'),b['safe'],b['direction'],b['safe_input'],b['clear'],b.get('clear_pair'),r.get('global_clear'),r.get('global_clear_pair'),b['quality'],r['hits'],r['total'],json.dumps(r['settings']),d['signature'],json.dumps(d['points']),*self.export_link_info(d)])
+                r=d['metrics'];b=r['best'];w.writerow([d['name'],d['mode'],d.get('parent'),d.get('shortlist'),b['safe'],b['direction'],b['safe_input'],b['clear'],b.get('clear_pair'),r.get('global_clear'),r.get('global_clear_pair'),json.dumps(r.get('pair_minima',{}),sort_keys=True),b['quality'],r['hits'],r['total'],json.dumps(r['settings']),d['signature'],json.dumps(d['points']),*self.export_link_info(d)])
         self.status.set('Exported '+str(path.resolve()))
 
 
