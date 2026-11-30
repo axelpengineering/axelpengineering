@@ -51,7 +51,7 @@ A Python-based interactive mechanism viewer was developed to investigate candida
 - V10: reusable geometry presets, candidate-specific geometry snapshots, motion recording and output-file management.
 - V11: concealed-hinge Watt I topology with two moving ternary links, a moving TAB carrier, seven editable revolute joints, and a normalized example. Both loop closures are checked at every sampled pose.
 - V12: global joint/link label toggle; distinct square ground-pivot, triangular TAB-attachment and circular moving-joint markers; optional optimizer projection onto the nearest assigned TAB/BAB curve.
-- V13: sampled pairwise collision and clearance checks for every moving linkage bar against the moving TAB, BAB, roll cage, internal structure and included unassigned curves, plus non-adjacent link pairs. Adds link/obstacle half-width envelopes, configurable joint relief zones, filled closed TAB/BAB contours, and per-pair minimum-clearance reporting.
+- V13: sampled pairwise collision and clearance checks for every moving linkage bar against the moving TAB, BAB, roll cage, internal structure and included unassigned curves, plus link-to-link checks outside shared pin zones. Adds link/obstacle half-width envelopes, configurable joint relief zones, filled closed TAB/BAB contours, and per-pair minimum-clearance reporting.
 
 [View the V13 Python source](TAB_Hinge_Viewer_V13.py) · [Previous V12 source](TAB_Hinge_Viewer_V12.py) · [V11 source](TAB_Hinge_Viewer_V11.py)
 
