@@ -834,51 +834,107 @@ class App:
             for _,(R,T,*_) in chosen:segments.extend(p@R.T+T for k,p in self.curves.items() if self.assignment[k]=='TAB')
         self.sweep.set_segments(segments); self.refresh()
     def collision_geometry(self):
-        if MultiLineString is None:raise ValueError('Shapely unavailable. Install it: python -m pip install shapely')
+        """Build linework and fill any closed contours so enclosed areas are obstacles too."""
+        if MultiLineString is None or LineString is None:
+            raise ValueError('Shapely unavailable. Install it: python -m pip install shapely')
         if self.collision_cache is None:
             geo={}
-            for g in COLORS:
-                parts=[p for k,p in self.curves.items() if self.assignment[k]==g and len(p)>1 and np.any(np.linalg.norm(np.diff(p,axis=0),axis=1)>EPS)]
-                if parts:geo[g]=MultiLineString(parts)
+            for group in COLORS:
+                parts=[p for k,p in self.curves.items()
+                       if self.assignment[k]==group and len(p)>1
+                       and np.any(np.linalg.norm(np.diff(p,axis=0),axis=1)>EPS)]
+                if parts:
+                    linework=unary_union(MultiLineString(parts))
+                    faces=list(polygonize(linework))
+                    geo[group]=unary_union([linework,*faces]) if faces else linework
             self.collision_cache=geo
         return self.collision_cache
-    def link_collision_obstacles(self,r,m,s):
-        """Moving link envelopes versus TAB; ignore ground references and intentional TAB-carrier joints."""
-        if m is None or LineString is None:return {}
+    @staticmethod
+    def trim_joint_zones(shape,points,radius):
+        """Remove only the local pin/joint footprint where two members are intentionally connected."""
+        if shape is None or shape.is_empty or not points:return shape
+        masks=[Point(p).buffer(max(float(radius),1e-4),resolution=24) for p in points]
+        return shape.difference(unary_union(masks))
+    def moving_link_geometries(self,r,m,s):
+        """Return physical envelopes for moving bars; ground and TAB-carrier edges are not bars."""
+        if m is None:return {}
         j=r[3]
         if not j:return {}
-        carrier=frozenset(carrier_edge(m.mode)); tab_joints=set(carrier_edge(m.mode))
-        ground={frozenset(('A','D'))}
-        if m.mode not in ('4-bar','Watt I'):ground.add(frozenset(('A','G')))
+        carrier=frozenset(carrier_edge(m.mode))
+        ground_edges={frozenset(('A','D'))}
+        if m.mode not in ('4-bar','Watt I'):
+            ground_edges.add(frozenset(('A','G')))
         width=float(s.get('link_half_width',0.))
-        pin_exclusion=max(float(s['threshold'])+width+0.01,1e-3)
-        obstacles={}
+        links={}
         for a,b in m.links():
             edge=frozenset((a,b))
-            if edge==carrier or edge in ground or a not in j or b not in j:continue
-            link=LineString([j[a],j[b]])
-            for key in (a,b):
-                if key in tab_joints:link=link.difference(Point(j[key]).buffer(pin_exclusion,resolution=32))
-            if link.is_empty:continue
-            if width>0:link=link.buffer(width)
-            if not link.is_empty:obstacles[f'Link {a}{b}']=link
-        return obstacles
-    def collision_obstacles(self,r,theta,s,m):
+            if edge==carrier or edge in ground_edges or a not in j or b not in j:
+                continue
+            shape=LineString([j[a],j[b]])
+            if width>0:
+                shape=shape.buffer(width,resolution=16)
+            if not shape.is_empty:
+                links[f'Link {a}{b}']=(edge,shape)
+        return links
+    def collision_pairs(self,r,theta,s,m):
+        """All TAB, linkage-bar, fixed-geometry and non-adjacent link pair checks."""
         geo=self.collision_geometry()
-        if 'TAB' not in geo:raise ValueError('Assign the TAB curves before collision checking.')
-        fixed={g:a for g,a in geo.items() if g!='TAB' and (g!='Unassigned' or s['unassigned'])}
-        if abs(theta)<EPS:
-            if s['seam']:fixed.pop('BAB',None)
-            for g in s.get('closed_groups',[]):fixed.pop(g,None)
-        obstacles=dict(fixed)
-        obstacles.update(self.link_collision_obstacles(r,m,s))
-        if not obstacles:raise ValueError('No stationary geometry or moving mechanism links are available for collision checking.')
-        return geo['TAB'],obstacles
+        if 'TAB' not in geo:
+            raise ValueError('Assign the TAB curves before collision checking.')
+        R,T,*_=r
+        tab=affine_transform(geo['TAB'],[R[0,0],R[0,1],R[1,0],R[1,1],T[0],T[1]])
+        fixed={g:a for g,a in geo.items()
+               if g!='TAB' and (g!='Unassigned' or s['unassigned'])}
+        closed=abs(theta)<EPS
+        pairs={}
+        # Closed-pose allowances apply only to the TAB/body seam, never to linkage bars.
+        for group,obstacle in fixed.items():
+            if closed and ((group=='BAB' and s['seam']) or group in s.get('closed_groups',[])):
+                continue
+            pairs[f'TAB vs {group}']=(tab,obstacle)
+        links=self.moving_link_geometries(r,m,s)
+        width=float(s.get('link_half_width',0.))
+        relief=float(s.get('joint_relief_radius',0.))
+        joint_radius=max(width+relief+0.01,1e-3)
+        if m is not None:
+            ground_joints=ground_joint_keys(m.mode)
+            tab_joints=set(carrier_edge(m.mode))
+            # Every moving bar against each fixed group and the moving TAB.
+            for name,(edge,shape) in links.items():
+                ground_points=[r[3][k] for k in edge if k in ground_joints]
+                fixed_shape=self.trim_joint_zones(shape,ground_points,joint_radius)
+                for group,obstacle in fixed.items():
+                    if not fixed_shape.is_empty:
+                        pairs[f'{name} vs {group}']=(fixed_shape,obstacle)
+                tab_points=[r[3][k] for k in edge if k in tab_joints]
+                tab_link=self.trim_joint_zones(shape,tab_points,joint_radius)
+                if not tab_link.is_empty:
+                    pairs[f'{name} vs TAB']=(tab_link,tab)
+            # Non-adjacent link pairs: remove only their shared pin region.
+            items=list(links.items())
+            for i,(name_a,(edge_a,shape_a)) in enumerate(items):
+                for name_b,(edge_b,shape_b) in items[i+1:]:
+                    shared=set(edge_a)&set(edge_b)
+                    shared_points=[r[3][k] for k in shared]
+                    a_test=self.trim_joint_zones(shape_a,shared_points,joint_radius)
+                    b_test=self.trim_joint_zones(shape_b,shared_points,joint_radius)
+                    if not a_test.is_empty and not b_test.is_empty:
+                        pairs[f'{name_a} vs {name_b}']=(a_test,b_test)
+        if not pairs:
+            raise ValueError('No collision pairs available. Assign TAB and at least one obstacle, or configure moving links.')
+        return pairs
+    def collision_measure(self,r,theta,s,m=None):
+        pairs=self.collision_pairs(r,theta,s,m if m is not None else self.mechanism)
+        values={name:float(a.distance(b)) for name,(a,b) in pairs.items()}
+        if not values:
+            raise ValueError('No valid collision pairs available.')
+        minimum=min(values.values())
+        hits=[name for name,value in values.items()
+              if value<=1e-7 or value<s['threshold']]
+        return minimum,hits,values,pairs
     def distances(self,r,theta,s,m=None):
-        tab,obstacles=self.collision_obstacles(r,theta,s,m or self.mechanism)
-        R,T,*_=r; shape=affine_transform(tab,[R[0,0],R[0,1],R[1,0],R[1,1],T[0],T[1]])
-        d={g:shape.distance(a) for g,a in obstacles.items()}; hit=[g for g,v in d.items() if v<=1e-7 or v<s['threshold']]
-        return min(d.values()),hit
+        minimum,hits,_,_=self.collision_measure(r,theta,s,m)
+        return minimum,hits
     def live_check(self,r):
         self.hit_outline.set_visible(False); self.contact_artist.set_visible(False); self.near_artist.set_visible(False)
         if not self.live.get():
@@ -887,14 +943,16 @@ class App:
         if r is None:self.collision_label.set('Current pose: no valid assembly.'+tail);return
         try:
             s=self.settings(); theta=self.angle.get() if self.drive.get()=='Mechanism' else (0 if all(abs(v.get())<EPS for v in self.manual) else 1)
-            d,hit=self.distances(r,theta,s,self.mechanism)
-            text='Current: '+('FAIL — '+', '.join(hit) if hit else 'closed reference; permitted contacts excluded' if abs(theta)<EPS and s.get('closed_groups') else 'clear' if d is not None else 'only permitted closed seam evaluated')+(f' | {d:.2f} mm' if d is not None else '')
+            d,hit,values,pairs=self.collision_measure(r,theta,s,self.mechanism)
+            nearest_pair=min(values,key=values.get)
+            text='Current: '+('FAIL — '+', '.join(hit) if hit else 'clear')+f' | minimum {d:.2f} mm ({nearest_pair})'
             self.collision_label.set(text+tail)
-            if hit and self.vis['TAB'].get():
-                R,T,*_=r; tab,obstacles=self.collision_obstacles(r,theta,s,self.mechanism); shape=affine_transform(tab,[R[0,0],R[0,1],R[1,0],R[1,1],T[0],T[1]])
+            if hit:
                 contacts=[]; near=[]; counts=[]
-                for g in hit:
-                    pts,exact=contact_locations(shape,obstacles[g]); counts.append(f'{g}: {len(pts)} '+('contact marker(s)' if exact else 'nearest clearance marker'))
+                for name in hit:
+                    moving,obstacle=pairs[name]
+                    pts,exact=contact_locations(moving,obstacle)
+                    counts.append(f'{name}: {len(pts)} '+('collision marker(s)' if exact else 'clearance marker(s)'))
                     (contacts if exact else near).extend(pts)
                 for artist,pts in ((self.contact_artist,contacts),(self.near_artist,near)):
                     artist.set_data(*np.array(pts).T if pts else ([],[])); artist.set_visible(bool(pts))
@@ -905,20 +963,24 @@ class App:
         for branch,end,direction in zip(branches,(s['lo'],s['hi']),('CW','CCW')):
             safe=0.; safe_input=0.; safe_reach=0.; safe_d=[]; qualities=[]; first=None; failed=False; count=0; last=0.; last_rot=0.; prev=0.
             for theta,r in branch:
-                d,hit=self.distances(r,theta,s,m); total+=1; last=theta
-                # Unwrap output angle along the sampled branch.
+                d,hit,pair_values,_=self.collision_measure(r,theta,s,m); total+=1; last=theta
+                pair_name=min(pair_values,key=pair_values.get) if pair_values else None
                 raw=r[2]; rot=prev+((raw-prev+180)%360-180); prev=rot; last_rot=rot; max_rot=max(max_rot,abs(rot))
-                if d is not None:all_d.append(d)
+                if d is not None:all_d.append((d,pair_name))
                 if hit:
                     count+=1; all_hits.append((theta,r[3]['B'].tolist(),hit))
                     if not failed:first={'angle':theta,'groups':hit}
                     failed=True
                 if not failed:
                     safe_reach=theta
-                    qualities.append(r[4]);
-                    if d is not None:safe_d.append(d)
+                    qualities.append(r[4])
+                    if d is not None:safe_d.append((d,pair_name))
                     if abs(rot)>=safe:safe=abs(rot); safe_input=theta
-            results.append(dict(direction=direction,safe=safe,safe_input=safe_input,safe_reach=safe_reach,clear=min(safe_d) if safe_d else None,quality=min(qualities) if qualities else None,first=first,reach=last,rot=last_rot,stopped=abs(last-end)>1e-6,hits=count))
+            safe_clear=min(safe_d,key=lambda item:item[0]) if safe_d else (None,None)
+            results.append(dict(direction=direction,safe=safe,safe_input=safe_input,safe_reach=safe_reach,
+                                clear=safe_clear[0],clear_pair=safe_clear[1],
+                                quality=min(qualities) if qualities else None,first=first,
+                                reach=last,rot=last_rot,stopped=abs(last-end)>1e-6,hits=count))
         # Closed pose appears in both branches; count it only once.
         if len(branches[0]) and len(branches[1]):
             total-=1
@@ -926,11 +988,18 @@ class App:
                 for i in range(1,len(all_hits)):
                     if all_hits[i][0]==0:all_hits.pop(i);break
         best=max(results,key=lambda b:(b['safe'],b['clear'] if b['clear'] is not None else -1,b['quality'] if b['quality'] is not None else -1))
-        return dict(best=best,branches=results,hits=len(all_hits),total=total,global_clear=min(all_d) if all_d else None,max_rot=max_rot,marks=all_hits,settings=s)
+        global_item=min(all_d,key=lambda item:item[0]) if all_d else (None,None)
+        return dict(best=best,branches=results,hits=len(all_hits),total=total,
+                    global_clear=global_item[0],global_clear_pair=global_item[1],
+                    max_rot=max_rot,marks=all_hits,settings=s)
     def scan_text(self,r):
         if not r:return 'No scan.'
         b=r['best']; fmt=lambda n:'n/a' if n is None else f'{n:.2f}'
-        lines=[f"Best safe opening: {b['safe']:.1f}° ({b['direction']}, input {b['safe_input']:.1f}°) | {r['hits']}/{r['total']} failing samples",f"Best branch minimum safe clearance: {fmt(b['clear'])} mm | transmission: {fmt(b['quality'])}° | full scan min: {fmt(r['global_clear'])} mm"]
+        safe_pair=f" ({b['clear_pair']})" if b.get('clear_pair') else ''
+        global_pair=f" ({r['global_clear_pair']})" if r.get('global_clear_pair') else ''
+        lines=[f"Best safe opening: {b['safe']:.1f}° ({b['direction']}, input {b['safe_input']:.1f}°) | {r['hits']}/{r['total']} failing samples",
+               f"Best branch minimum safe clearance: {fmt(b['clear'])} mm{safe_pair} | transmission: {fmt(b['quality'])}°",
+               f"Full scan minimum clearance: {fmt(r['global_clear'])} mm{global_pair}"]
         for a in r['branches']:
             first=a['first']; lines.append(f"{a['direction']}: reaches input {a['reach']:.1f}°"+(' (closure limit)' if a['stopped'] else '')+(f"; first fail {first['angle']:.1f}°: {', '.join(first['groups'])}" if first else '; no sampled violation'))
         return '\n'.join(lines)
@@ -950,7 +1019,7 @@ class App:
         self.invalidate(); self.update_traces(); self.refresh()
     def advice(self,r):
         b=r['best']; target=r['settings']['target']; out=[f"Best direction: {b['direction']}; safe opening {b['safe']:.1f}° / target {target:g}°."]
-        if b['first']:out.append('First restriction: '+', '.join(b['first']['groups'])+f" at input {b['first']['angle']:.1f}°. Inspect that pose, then move ground or attachment joints to increase early separation.")
+        if b['first']:out.append('First restriction: '+', '.join(b['first']['groups'])+f" at input {b['first']['angle']:.1f}°. Inspect the named link/body pair, then reposition joints or revise link routing to increase separation.")
         if b['stopped']:out.append('Closure limit reached: adjust link length ratios or fixed pivot spacing; avoid toggles.')
         if b['quality'] is not None and b['quality']<30:out.append('Transmission angle below 30°: try different rocker/coupler geometry. 30° is a screening heuristic, not a requirement.')
         if b['safe']>=target:out.append('Target reached in sampled curve model. Check clearances, link packaging and 3D geometry before shortlisting.')
