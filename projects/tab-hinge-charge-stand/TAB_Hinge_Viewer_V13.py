@@ -245,7 +245,7 @@ class App:
         self.snap=tk.BooleanVar(value=False); self.snap_refine=tk.BooleanVar(value=False); self.restrict=tk.BooleanVar(value=self.constraints_enabled); self.show_boundary=tk.BooleanVar(value=True); self.restrict_exclusion=tk.BooleanVar(value=self.exclusion_enabled); self.edit=tk.BooleanVar(value=False); self.show_links=tk.BooleanVar(value=True); self.vis={g:tk.BooleanVar(value=True) for g in COLORS}
         self.trace={k:tk.BooleanVar(value=False) for k in ['B','C','E','F','G','Left','Right','Sweep']}
         self.drive_lo=tk.StringVar(value=f'{self.manual_limits[0]:g}'); self.drive_hi=tk.StringVar(value=f'{self.manual_limits[1]:g}'); self.angle=tk.DoubleVar(value=0); self.manual=[tk.DoubleVar(value=0) for _ in range(3)]
-        self.lo=tk.StringVar(value='-90'); self.hi=tk.StringVar(value='90'); self.step=tk.StringVar(value='1'); self.target=tk.StringVar(value='90'); self.threshold=tk.StringVar(value='0'); self.link_half_width=tk.StringVar(value='0'); self.joint_relief_radius=tk.StringVar(value='0'); self.unassigned=tk.BooleanVar(value=True); self.seam=tk.BooleanVar(value=True); self.live=tk.BooleanVar(value=True); self.show_fail_samples=tk.BooleanVar(value=False)
+        self.lo=tk.StringVar(value='-90'); self.hi=tk.StringVar(value='90'); self.step=tk.StringVar(value='1'); self.target=tk.StringVar(value='90'); self.threshold=tk.StringVar(value='0'); self.link_half_width=tk.StringVar(value='0'); self.obstacle_half_width=tk.StringVar(value='0'); self.joint_relief_radius=tk.StringVar(value='0'); self.unassigned=tk.BooleanVar(value=True); self.seam=tk.BooleanVar(value=True); self.live=tk.BooleanVar(value=True); self.show_fail_samples=tk.BooleanVar(value=False)
         self.selected_joint=tk.StringVar(value='A'); self.x_entry=tk.StringVar(); self.y_entry=tk.StringVar(); self.name=tk.StringVar(value='Candidate 01'); self.refine_step=tk.StringVar(value='10')
         self.collision_label=tk.StringVar(value='No collision scan yet.'); self.guidance=tk.StringVar(value='Run a scan, then save a candidate to compare alternatives.')
         top=ttk.Frame(root,padding=(8,4)); top.pack(fill='x'); ttk.Label(top,textvariable=self.status,font=('Segoe UI',11,'bold'),wraplength=1250).pack(anchor='w'); ttk.Label(top,textvariable=self.help,foreground='#44546a',wraplength=1250).pack(anchor='w')
@@ -353,8 +353,10 @@ class App:
         f=self.row(self.analysis)
         for title,var in [('Target TAB °',self.target),('Clearance mm',self.threshold)]: ttk.Label(f,text=title).pack(side='left'); ttk.Entry(f,textvariable=var,width=8).pack(side='left',padx=3)
         f=self.row(self.analysis)
-        for title,var in [('Link half-width mm',self.link_half_width),('Joint relief radius mm',self.joint_relief_radius)]: ttk.Label(f,text=title).pack(side='left'); ttk.Entry(f,textvariable=var,width=7).pack(side='left',padx=3)
-        self.note(self.analysis,'Every moving link is checked against TAB, BAB, roll cage, internal structure and included unassigned geometry, plus non-adjacent links. Link half-width buffers each link; joint relief radius masks only intentional pin/joint zones. Clearance applies outside those zones. Closed contours are treated as filled 2D obstacles.')
+        for title,var in [('Link half-width mm',self.link_half_width),('Obstacle half-width mm',self.obstacle_half_width)]: ttk.Label(f,text=title).pack(side='left'); ttk.Entry(f,textvariable=var,width=7).pack(side='left',padx=3)
+        f=self.row(self.analysis)
+        for title,var in [('Joint relief radius mm',self.joint_relief_radius)]: ttk.Label(f,text=title).pack(side='left'); ttk.Entry(f,textvariable=var,width=7).pack(side='left',padx=3)
+        self.note(self.analysis,'Every moving link is checked against TAB, BAB, roll cage, internal structure and included unassigned geometry, plus non-adjacent links. Link and obstacle half-widths buffer their respective curves; set them to half the physical member thickness where CAD lines represent centre-lines. Joint relief radius masks only intentional pin zones. Clearance applies outside those zones. Closed TAB/BAB contours are filled as 2D obstacles; roll-cage and other structure curves remain members.')
         self.button(self.analysis,'Apply range / settings',self.settings_changed,'Validate settings and refresh overlays. A new scan is required.').pack(anchor='w')
         self.heading(self.analysis,'3. Collision diagnostics'); self.check(self.analysis,'Live check at current pose',self.live,self.refresh,'Show actual current TAB clearance and contacting components.').pack(anchor='w'); self.check(self.analysis,'Include unassigned geometry',self.unassigned,self.settings_changed,'Treat unassigned curves as stationary; duplicates may cause false hits.').pack(anchor='w'); self.check(self.analysis,'Permit BAB contact at exactly 0°',self.seam,self.settings_changed,'Exclude BAB from closed-pose evaluation only; contact after opening is still flagged.').pack(anchor='w')
         self.note(self.analysis,'Trace key: B orange, C green, E ochre, F magenta, G violet, TAB left purple, TAB right cyan; sweep blue.')
@@ -787,12 +789,12 @@ class App:
         a=np.vstack(pts); m=.08*self.span; self.ax.set_xlim(a[:,0].min()-m,a[:,0].max()+m); self.ax.set_ylim(a[:,1].min()-m,a[:,1].max()+m); self.canvas.draw_idle()
     def settings(self):
         lo,hi,step,target,threshold=map(float,[self.lo.get(),self.hi.get(),self.step.get(),self.target.get(),self.threshold.get()])
-        link_half_width=float(self.link_half_width.get()); joint_relief_radius=float(self.joint_relief_radius.get())
-        values=[lo,hi,step,target,threshold,link_half_width,joint_relief_radius]
-        if not all(map(math.isfinite,values)) or not (-180<=lo<=0<=hi<=180) or not (.1<=step<=10) or not (0<target<=180) or threshold<0 or link_half_width<0 or joint_relief_radius<0:
-            raise ValueError('Range must contain 0°, stay within ±180°; step 0.1–10°, target 0–180°, clearance, link half-width and joint relief radius must be ≥0.')
+        link_half_width=float(self.link_half_width.get()); obstacle_half_width=float(self.obstacle_half_width.get()); joint_relief_radius=float(self.joint_relief_radius.get())
+        values=[lo,hi,step,target,threshold,link_half_width,obstacle_half_width,joint_relief_radius]
+        if not all(map(math.isfinite,values)) or not (-180<=lo<=0<=hi<=180) or not (.1<=step<=10) or not (0<target<=180) or threshold<0 or link_half_width<0 or obstacle_half_width<0 or joint_relief_radius<0:
+            raise ValueError('Range must contain 0°, stay within ±180°; step 0.1–10°, target 0–180°, clearance, link and obstacle half-widths, and joint relief radius must be ≥0.')
         return dict(lo=lo,hi=hi,step=step,target=target,threshold=threshold,
-                    link_half_width=link_half_width,joint_relief_radius=joint_relief_radius,
+                    link_half_width=link_half_width,obstacle_half_width=obstacle_half_width,joint_relief_radius=joint_relief_radius,
                     unassigned=self.unassigned.get(),seam=self.seam.get(),
                     closed_groups=self.closed_groups if self.closed_signature==self.signature() else [],
                     boundary=self.boundary if self.restrict.get() else None,
@@ -845,7 +847,7 @@ class App:
                        and np.any(np.linalg.norm(np.diff(p,axis=0),axis=1)>EPS)]
                 if parts:
                     linework=unary_union(MultiLineString(parts))
-                    faces=list(polygonize(linework))
+                    faces=list(polygonize(linework)) if group in ('TAB','BAB') else []
                     geo[group]=unary_union([linework,*faces]) if faces else linework
             self.collision_cache=geo
         return self.collision_cache
@@ -882,8 +884,10 @@ class App:
         if 'TAB' not in geo:
             raise ValueError('Assign the TAB curves before collision checking.')
         R,T,*_=r
+        obstacle_width=float(s.get('obstacle_half_width',0.))
         tab=affine_transform(geo['TAB'],[R[0,0],R[0,1],R[1,0],R[1,1],T[0],T[1]])
-        fixed={g:a for g,a in geo.items()
+        if obstacle_width>0:tab=tab.buffer(obstacle_width,resolution=16)
+        fixed={g:(a.buffer(obstacle_width,resolution=16) if obstacle_width>0 else a) for g,a in geo.items()
                if g!='TAB' and (g!='Unassigned' or s['unassigned'])}
         closed=abs(theta)<EPS
         pairs={}
@@ -1094,7 +1098,7 @@ class App:
     def load_design(self):
         i=self.chosen()
         if i is None:return self.status.set('Select a candidate row first.')
-        d=self.designs[i]; s=d['metrics']['settings']; self.lo.set(str(s['lo']));self.hi.set(str(s['hi']));self.step.set(str(s['step']));self.target.set(str(s['target']));self.threshold.set(str(s['threshold']));self.link_half_width.set(str(s.get('link_half_width',0.)));self.joint_relief_radius.set(str(s.get('joint_relief_radius',0.)));self.unassigned.set(s['unassigned']);self.seam.set(s['seam']);
+        d=self.designs[i]; s=d['metrics']['settings']; self.lo.set(str(s['lo']));self.hi.set(str(s['hi']));self.step.set(str(s['step']));self.target.set(str(s['target']));self.threshold.set(str(s['threshold']));self.link_half_width.set(str(s.get('link_half_width',0.)));self.obstacle_half_width.set(str(s.get('obstacle_half_width',0.)));self.joint_relief_radius.set(str(s.get('joint_relief_radius',0.)));self.unassigned.set(s['unassigned']);self.seam.set(s['seam']);
         try:self.install_mechanism(Mechanism(d['mode'],d['points']))
         except ValueError as e:return self.status.set('Candidate not loaded: '+str(e))
         self.closed_groups=s.get('closed_groups',[]) if d['signature']==self.signature() else []; self.closed_signature=self.signature() if self.closed_groups else None; self.invalidate(); self.refresh(); self.active_design=d['name']; self.name.set(d['name']+' revision'); self.update_library(); self.status.set('Loaded '+d['name']+' — edit joints, then save as new candidate.'); self.tabs.select(self.tab_ids['mech'])
@@ -1312,7 +1316,7 @@ class ViewerV13(App):
                 for k,v in st.get('trace_visibility',{}).items():
                     if k in self.trace:self.trace[k].set(bool(v))
                 opts=st.get('scan_ui',{})
-                for k in ('lo','hi','step','target','threshold','link_half_width','joint_relief_radius','unassigned','seam','live','show_fail_samples','snap_refine'):
+                for k in ('lo','hi','step','target','threshold','link_half_width','obstacle_half_width','joint_relief_radius','unassigned','seam','live','show_fail_samples','snap_refine'):
                     if k in opts:getattr(self,k).set(opts[k])
                 self.show_labels.set(st.get('show_labels',st.get('show_link_labels',True))); self.label_button.configure(text='Hide labels' if self.show_labels.get() else 'Show labels')
                 self.preset_name.set(st.get('preset_name',''))
@@ -1412,7 +1416,7 @@ class ViewerV13(App):
             p=json.loads(self.statefile.read_text(encoding='utf-8'))
             p.update(visibility={g:v.get() for g,v in self.vis.items()},
                 trace_visibility={g:v.get() for g,v in self.trace.items()},
-                scan_ui={k:getattr(self,k).get() for k in ('lo','hi','step','target','threshold','link_half_width','joint_relief_radius','unassigned','seam','live','show_fail_samples','snap_refine')},
+                scan_ui={k:getattr(self,k).get() for k in ('lo','hi','step','target','threshold','link_half_width','obstacle_half_width','joint_relief_radius','unassigned','seam','live','show_fail_samples','snap_refine')},
                 show_labels=self.show_labels.get(),show_link_labels=self.show_labels.get(),
                 preset_name=self.preset_name.get() if hasattr(self,'preset_name') else '')
             self.write_json(self.statefile,p)
