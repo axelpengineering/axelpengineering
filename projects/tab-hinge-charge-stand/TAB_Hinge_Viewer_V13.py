@@ -356,7 +356,7 @@ class App:
         for title,var in [('Link half-width mm',self.link_half_width),('Obstacle half-width mm',self.obstacle_half_width)]: ttk.Label(f,text=title).pack(side='left'); ttk.Entry(f,textvariable=var,width=7).pack(side='left',padx=3)
         f=self.row(self.analysis)
         for title,var in [('Joint relief radius mm',self.joint_relief_radius)]: ttk.Label(f,text=title).pack(side='left'); ttk.Entry(f,textvariable=var,width=7).pack(side='left',padx=3)
-        self.note(self.analysis,'Every moving link is checked against TAB, BAB, roll cage, internal structure and included unassigned geometry, plus non-adjacent links. Link and obstacle half-widths buffer their respective curves; set them to half the physical member thickness where CAD lines represent centre-lines. Joint relief radius masks only intentional pin zones. Clearance applies outside those zones. Closed TAB/BAB contours are filled as 2D obstacles; roll-cage and other structure curves remain members.')
+        self.note(self.analysis,'Every moving link is checked against TAB, BAB, roll cage, internal structure and included unassigned geometry, plus link-to-link checks outside shared pin zones. Link and obstacle half-widths buffer their respective curves; set them to half the physical member thickness where CAD lines represent centre-lines. Joint relief radius masks only intentional pin zones. Clearance applies outside those zones. Closed TAB/BAB contours are filled as 2D obstacles; roll-cage and other structure curves remain members.')
         self.button(self.analysis,'Apply range / settings',self.settings_changed,'Validate settings and refresh overlays. A new scan is required.').pack(anchor='w')
         self.heading(self.analysis,'3. Collision diagnostics'); self.check(self.analysis,'Live check at current pose',self.live,self.refresh,'Show actual current TAB clearance and contacting components.').pack(anchor='w'); self.check(self.analysis,'Include unassigned geometry',self.unassigned,self.settings_changed,'Treat unassigned curves as stationary; duplicates may cause false hits.').pack(anchor='w'); self.check(self.analysis,'Permit TAB/BAB seam at exactly 0°',self.seam,self.settings_changed,'Allow the TAB body to touch BAB at the closed reference only. Moving linkage bars are still checked against BAB at 0° and throughout motion.').pack(anchor='w')
         self.note(self.analysis,'Trace key: B orange, C green, E ochre, F magenta, G violet, TAB left purple, TAB right cyan; sweep blue.')
@@ -879,7 +879,7 @@ class App:
                 links[f'Link {a}{b}']=(edge,shape)
         return links
     def collision_pairs(self,r,theta,s,m):
-        """All TAB, linkage-bar, fixed-geometry and non-adjacent link pair checks."""
+        """All TAB, linkage-bar, fixed-geometry and link-pair checks."""
         geo=self.collision_geometry()
         if 'TAB' not in geo:
             raise ValueError('Assign the TAB curves before collision checking.')
@@ -914,7 +914,7 @@ class App:
                 tab_link=self.trim_joint_zones(shape,tab_points,joint_radius)
                 if not tab_link.is_empty:
                     pairs[f'{name} vs TAB']=(tab_link,tab)
-            # Non-adjacent link pairs: remove only their shared pin region.
+            # Check all link pairs, removing only each shared pin region.
             items=list(links.items())
             for i,(name_a,(edge_a,shape_a)) in enumerate(items):
                 for name_b,(edge_b,shape_b) in items[i+1:]:
