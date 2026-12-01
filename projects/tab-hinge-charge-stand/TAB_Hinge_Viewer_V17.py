@@ -364,7 +364,7 @@ class App:
         self.track_art=[self.ax.plot([],[],'D',c=TRACE_COLORS[k],ms=5,zorder=9)[0] for k in ('Left','Right')]
         from matplotlib.lines import Line2D
         self.ax.legend(handles=[Line2D([0],[0],color=c,lw=2,label=g) for g,c in COLORS.items()]+[Line2D([0],[0],marker='o',mfc='white',mec='#202020',ls='none',label='Moving joint'),Line2D([0],[0],marker='s',mfc='#334155',mec='#f59e0b',ls='none',label='Ground pivot'),Line2D([0],[0],marker='^',mfc='#2563eb',mec='white',ls='none',label='TAB attachment'),Line2D([0],[0],marker='o',mfc='none',mec='#b600d0',ls='none',label='Selected joint')],loc='upper center',bbox_to_anchor=(.5,1.14),ncol=4,fontsize=8,frameon=False)
-        self.fig.subplots_adjust(top=.85)
+        self.fig.subplots_adjust(left=.10,right=.97,bottom=.13,top=.82)
         self.canvas=FigureCanvasTkAgg(self.fig,master=left); self.canvas.get_tk_widget().grid(row=0,column=0,sticky='nsew'); self.toolbar=NavigationToolbar2Tk(self.canvas,left,pack_toolbar=False); self.toolbar.grid(row=1,column=0,sticky='ew')
         global_tools=ttk.Frame(left,padding=(4,1)); global_tools.grid(row=2,column=0,sticky='ew')
         self.label_button=self.button(global_tools,'Hide labels',self.toggle_labels,'Clear or restore all joint IDs, link lengths and picked-point numbers. Available on every tab.'); self.label_button.pack(side='left')
@@ -374,7 +374,7 @@ class App:
         self.canvas.mpl_connect('button_press_event',self.click); self.canvas.mpl_connect('motion_notify_event',self.motion); self.canvas.mpl_connect('button_release_event',self.release)
         self.tabs=ttk.Notebook(right); self.tabs.pack(fill='both',expand=True)
         self.tab_ids={}
-        for attr,n in [('geo','Geometry'),('mech','Mechanism'),('analysis','Paths / collision'),('library','Designs'),('effort','Effort')]:
+        for attr,n in [('geo','Geometry'),('mech','Mechanism'),('analysis','Paths / checks'),('library','Designs'),('effort','Effort')]:
             outer=ttk.Frame(self.tabs); self.tabs.add(outer,text=n)
             f=self.make_scroll_tab(outer)
             setattr(self,attr,f); self.tab_ids[attr]=str(outer)
@@ -492,8 +492,8 @@ class App:
         self.button(f,'Clear',self.hide_paths,'Hide paths without clearing scans.').pack(side='left')
         self.wrap_control_row(f)
         self.compact_pose=tk.StringVar(value='Closed pose')
-        ttk.Label(parent,textvariable=self.compact_pose).pack(anchor='w',fill='x')
-        ttk.Label(parent,textvariable=self.quick_collision,foreground='#8b2020').pack(anchor='w',fill='x')
+        ttk.Label(parent,textvariable=self.compact_pose,width=1).pack(anchor='w',fill='x')
+        ttk.Label(parent,textvariable=self.quick_collision,foreground='#8b2020',width=1).pack(anchor='w',fill='x')
 
     def wrap_control_row(self,row):
         children=list(row.winfo_children())
@@ -591,10 +591,10 @@ class App:
     def build_library(self):
         self.heading(self.library,'Candidate comparison'); self.note(self.library,'Save promising designs, select one to load, adjust its joints, and save a new version. Rank current-setting full-motion-feasible designs first, then by safe opening, clearance and transmission angle. * = different settings or geometry; FAIL = current settings but full range fails. Mark three alternatives yourself.')
         f=self.row(self.library); ttk.Entry(f,textvariable=self.name).pack(side='left',fill='x',expand=True); self.button(f,'Save candidate',self.add_design,'Evaluate current mechanism and save its coordinates, settings and metrics.').pack(side='left',padx=3)
-        columns=('name','type','safe','clear','quality','hits','flag','ratios'); frame=ttk.Frame(self.library); frame.pack(fill='both',expand=True)
-        self.table=ttk.Treeview(frame,columns=columns,show='headings',height=10,selectmode='browse')
-        for k,n,w in [('name','Name',115),('type','Type',50),('safe','Safe °',56),('clear','Min mm',62),('quality','Trans °',58),('hits','Fail',45),('flag','Pick',42),('ratios','s:p:q:l',150)]: self.table.heading(k,text=n); self.table.column(k,width=w,stretch=k=='name')
-        self.table.pack(side='top',fill='both',expand=True); scroll=ttk.Scrollbar(frame,orient='horizontal',command=self.table.xview); scroll.pack(fill='x'); self.table.configure(xscrollcommand=scroll.set); self.table.bind('<<TreeviewSelect>>',self.design_selected)
+        columns=('name','type','safe','clear','quality','hits','flag','ratios'); frame=ttk.Frame(self.library,width=200,height=190); frame.pack(fill='x'); frame.pack_propagate(False)
+        self.table=ttk.Treeview(frame,columns=columns,show='headings',height=7,selectmode='browse')
+        for k,n,w in [('name','Name',115),('type','Type',50),('safe','Safe °',56),('clear','Min mm',62),('quality','Trans °',58),('hits','Fail',45),('flag','Pick',42),('ratios','s:p:q:l',150)]: self.table.heading(k,text=n); self.table.column(k,width=w,minwidth=95 if k=='name' else min(w,40),stretch=False)
+        scroll=ttk.Scrollbar(frame,orient='horizontal',command=self.table.xview); scroll.pack(side='bottom',fill='x'); vscroll=ttk.Scrollbar(frame,orient='vertical',command=self.table.yview); vscroll.pack(side='right',fill='y'); self.table.pack(side='left',fill='both',expand=True); self.table.configure(xscrollcommand=scroll.set,yscrollcommand=vscroll.set); self.table.bind('<<TreeviewSelect>>',self.design_selected)
         f=self.row(self.library)
         for label,cmd,tip in [('Load',self.load_design,'Load selected candidate with its saved settings.'),('Shortlist',self.shortlist,'Toggle shortlist mark (up to three).'),('Delete',self.delete_design,'Delete selected candidate after confirmation.'),('Export CSV',self.export_designs,'Export the comparison table and coordinates.')]: self.button(f,label,cmd,tip).pack(side='left',padx=2)
         f=self.row(self.library); ttk.Label(f,text='Refine joint').pack(side='left'); self.refine_combo=ttk.Combobox(f,textvariable=self.selected_joint,values=JOINTS[self.mode.get()],width=4,state='readonly'); self.refine_combo.pack(side='left',padx=2); self.refine_combo.bind('<<ComboboxSelected>>',lambda _:self.fill_joint()); ttk.Label(f,text='Step mm').pack(side='left'); ttk.Entry(f,textvariable=self.refine_step,width=6).pack(side='left',padx=3); self.button(f,'Try 8 neighbours',self.refine,'Test eight offsets and reject any trial failing the entire sampled motion. Optionally snap each trial to TAB/BAB.').pack(side='left')
@@ -1653,7 +1653,7 @@ class ViewerV17(App):
         self.button(f,'Load preset',self.load_preset,'Restore saved component groups and deleted curves.').pack(side='left')
         self.button(f,'Delete preset',self.delete_preset,'Remove the named preset, not any curves.').pack(side='left',padx=5)
         outer_tab=ttk.Frame(self.tabs)
-        self.tabs.add(outer_tab,text='Files / Recording'); outer=self.make_scroll_tab(outer_tab)
+        self.tabs.add(outer_tab,text='Files / Rec.'); outer=self.make_scroll_tab(outer_tab)
         self.heading(outer,'Motion recording')
         self.note(outer,'Start recording, move the input or manual sliders, then stop. Saves the plotted motion as a GIF and timestamped pose data as CSV. Limit: 120 seconds at approximately 5 frames/s. Keep this window open while recording.')
         self.rec_status=tk.StringVar(value='Not recording')
