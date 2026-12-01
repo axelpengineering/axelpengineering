@@ -198,14 +198,18 @@ def loop_info(m):
     return labels,lengths,g,kind
 
 def crossing_pairs(m,j):
+    """Strict interior crossings between distinct rigid bodies, not drawing edges."""
     def cross(a,b,c):
         u=b-a; v=c-a; return float(u[0]*v[1]-u[1]*v[0])
-    # Strict interior crossing, excluding shared joints. Ground is a reference, not a solid bar.
-    edges=m.links(); out=[]
-    for i,(a,b) in enumerate(edges):
-        for c,d in edges[i+1:]:
-            if len({a,b,c,d})<4 or not all(k in j for k in (a,b,c,d)): continue
-            if cross(j[a],j[b],j[c])*cross(j[a],j[b],j[d])<0 and cross(j[c],j[d],j[a])*cross(j[c],j[d],j[b])<0:out.append(a+b+'/'+c+d)
+    bodies=list(physical_link_segments(m.mode).items()); out=[]
+    for i,(name_a,edges_a) in enumerate(bodies):
+        for name_b,edges_b in bodies[i+1:]:
+            crossed=False
+            for a,b in edges_a:
+                for c,d in edges_b:
+                    if len({a,b,c,d})<4 or not all(k in j for k in (a,b,c,d)):continue
+                    if cross(j[a],j[b],j[c])*cross(j[a],j[b],j[d])<0 and cross(j[c],j[d],j[a])*cross(j[c],j[d],j[b])<0:crossed=True
+            if crossed:out.append(crossing_key(name_a,name_b))
     return out
 
 def effort_at(m,angle,com=None,mass=None,handle=None):
@@ -994,7 +998,7 @@ class App:
                 for name in hit:
                     moving,obstacle=pairs[name]
                     pts,exact=contact_locations(moving,obstacle)
-                    counts.append(f'{name}: {len(pts)} '+('collision marker(s)' if exact else 'clearance marker(s)'))
+                    counts.append(f'{name}: {values[name]:.2f} mm ('+('overlap' if exact else 'clearance violation')+')')
                     (contacts if exact else near).extend(pts)
                 for artist,pts in ((self.contact_artist,contacts),(self.near_artist,near)):
                     artist.set_data(*np.array(pts).T if pts else ([],[])); artist.set_visible(bool(pts))
