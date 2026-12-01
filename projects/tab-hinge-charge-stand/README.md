@@ -56,8 +56,9 @@ A Python-based interactive mechanism viewer was developed to investigate candida
 - V15: topology-specific editable depth-plane assignments for every physical link, including the TAB carrier, and all body/obstacle groups; multiple named planes or ALL; default layer layouts and a conservative all-links-same-plane preset. Adds a separate Chassis group, shared plot label/drag toolbar, and full boundary editing and named presets in both Geometry and Mechanism.
 - V16: strict full-range sampled refinement; rejects any candidate with a collision, clearance violation, or premature closure limit anywhere in the requested input interval. Uses at most 0.5° sampling, retains existing geometry if no feasible improvement, adds a global clearance floor and higher pair-specific rules, and puts drive/scan controls, quick edits, trajectory toggles and live diagnostics beneath the plot.
 - V17: responsive plot-first layout with pinned drive, path and visibility controls; smaller initial figure, wrapping quick-action rows, scrollable side tabs and a compact candidate table. Manual axes and detailed scan-range settings open separate small windows. V16 collision and optimization rules are unchanged.
+- V18: TAB rotation is the prescribed driving coordinate for the slider, motion scans, refinement and trajectories. The inverse solver traces connected monotonic TAB branches and solves the internal AB angle by bracketing. Red X markers denote physical intersections and orange X markers denote insufficient clearance.
 
-[View the V17 Python source](TAB_Hinge_Viewer_V17.py) · [Previous V16 source](TAB_Hinge_Viewer_V16.py) · [V15 source](TAB_Hinge_Viewer_V15.py)
+[View the V18 Python source](TAB_Hinge_Viewer_V18.py) · [Previous V17 source](TAB_Hinge_Viewer_V17.py) · [V16 source](TAB_Hinge_Viewer_V16.py)
 
 The viewer is a preliminary design aid; it does not demonstrate a validated hinge. Collision checks are sampled in 2D and depend on the accuracy of the imported curves and user-entered half-widths. Enter half the physical link and obstacle thicknesses where CAD curves represent member centre-lines; use the joint relief radius only for intentional pin/hardpoint regions. Closed TAB/BAB contours are treated as filled projected obstacles, while roll-cage and other structure curves remain members. Abstract ground-reference edges are excluded. The TAB carrier is checked against obstacles and other links, but not against its own attached TAB. Plane-separated pairs are omitted on the assumption of adequate physical depth separation; planes are discrete occupancy labels, not measured 3D dimensions. The handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
 
@@ -73,7 +74,7 @@ Place the Python file alongside `TAB_Hinge_Section.csv` with columns `CurveID,X,
 
 ```powershell
 python -m pip install numpy pandas matplotlib shapely pillow
-python TAB_Hinge_Viewer_V17.py
+python TAB_Hinge_Viewer_V18.py
 ```
 
 In Geometry or Mechanism → Named mounting boundaries, save/load the allowed and excluded polygons independently of the linkage. Use Configure collision planes to assign names (e.g. P1, P2) to each rigid body or ALL for every plane. Defaults: four-bar AB=P1, CD=P2, BC=P3; Watt I AB/DCF/EG=P1, BCE/FG=P2; Watt II AB/DCE/FG=P1, BC/EF=P2; Stephenson III AB/CD/EF=P1, BCE/FG=P2. All obstacle groups default to ALL. These are proposed packaging assumptions, not 3D validation. The all-links-same-plane preset provides conservative projected screening. V14 crossing exemptions do not migrate to the plane model; rescan older candidates. The Files / Recording tab displays actual output locations. Saved JSON files and CSV comparison exports remain local; recording output is stored in `TAB_Hinge_Recordings`. Optional MP4 conversion requires FFmpeg on PATH.
@@ -111,3 +112,10 @@ As development progresses, this page can include **concept sketches**, **TAB/BAB
 ### V17 compact layout
 
 The graph shrinks when the window is resized; drive, joint editing, quick scans, body visibility, and path toggles remain in the shared footer. Drag the divider between the plot and settings to resize the panels. Manual… opens manual motion sliders; Scan range opens detailed scan settings. All side tabs have horizontal and vertical scrolling. V16 project and candidate files remain migration sources; the V16 collision model identifier is retained because the physics and evaluation settings have not changed.
+
+### V18 TAB-driven kinematics
+
+- All new drive/scan angles are signed TAB rotation relative to closed (0 degrees). Choose the intended signed opening direction, e.g. 0 to 90 degrees, or -90 to 0 degrees. Limits → Reachable range sets slider limits to the sampled kinematic interval, not collision-safe limits.
+- The internal AB solver remains the forward closure solver; its inverse follows a monotonic branch connected to the closed configuration. Where multiple branches produce the same signed rotation, the greatest sampled reachable range is selected. Internal branch sampling uses 0.25 degree AB increments, and inverse angle solutions use bracketed refinement. Flat TAB-angle mechanisms (e.g. pure-translation parallelograms) cannot be driven by TAB rotation alone. The sampled branch/clearance model is not a continuous or 3D guarantee.
+- Red crosses mark actual intersections; orange crosses mark clearance-only violations. Small red crosses show failing sampled configurations along the B trajectory when enabled.
+- Prior project geometry, candidate definitions, plane/clearance settings, and named presets remain loadable. Prior AB-based scan intervals and drive limits are reset rather than reinterpreted; previous metrics are stale and require rescanning. Recordings include requested TAB angle and internal AB angle. Effort plots use TAB angle on the horizontal axis but torque and equivalent handle force remain referenced to AB, not the actual TAB lifting point.
