@@ -149,3 +149,15 @@ This screen recording illustrates preliminary four-bar motion-path exploration. 
 *This is an ongoing collaborative student design-team project. The current contribution includes requirements development, early research and preliminary mechanism-synthesis software—not a completed hinge.*
 
 [← Back to main engineering portfolio](../../README.md)
+
+
+## Simulation software patch release — V32.1
+
+V32.1 fixes candidate-loading failures caused by partial or legacy requirement settings, including the reported `KeyError: 'signs'`. Missing or malformed candidate coordinate signs now inherit the active project's orientation; valid saved candidate settings remain intact.
+
+- [V32.1 application source](./TAB_Hinge_Viewer_V32_1.py)
+- [V32.1 regression tests](./test_TAB_Hinge_V32_1.py)
+- [V32.1 installation notes](./README_V32_1.md)
+- [Windows launcher](./Run_TAB_Hinge_V32_1.bat)
+
+Verification: 28 regression tests passed in the development environment. The supplied diagnostic archive was a V24 snapshot and did not contain the specific “Alex 4 Bar” candidate record, so that exact record could not be replayed.
