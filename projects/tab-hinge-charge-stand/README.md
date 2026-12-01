@@ -54,8 +54,9 @@ A Python-based interactive mechanism viewer was developed to investigate candida
 - V13: sampled pairwise collision and clearance checks for every moving linkage bar against the moving TAB, BAB, roll cage, internal structure and included unassigned curves, plus link-to-link checks outside shared pin zones. Adds link/obstacle half-width envelopes, configurable joint relief zones, filled closed TAB/BAB contours, and per-pair minimum-clearance reporting.
 - V14: topology-aware rigid-body grouping for ternary links, explicit per-topology out-of-plane crossing allowances (conservative default: none), named allowed/excluded mounting-boundary presets, and automatic saving of boundary changes. Separate link/body interference remains enabled even for permitted link pairs.
 - V15: topology-specific editable depth-plane assignments for every physical link, including the TAB carrier, and all body/obstacle groups; multiple named planes or ALL; default layer layouts and a conservative all-links-same-plane preset. Adds a separate Chassis group, shared plot label/drag toolbar, and full boundary editing and named presets in both Geometry and Mechanism.
+- V16: strict full-range sampled refinement; rejects any candidate with a collision, clearance violation, or premature closure limit anywhere in the requested input interval. Uses at most 0.5° sampling, retains existing geometry if no feasible improvement, adds a global clearance floor and higher pair-specific rules, and puts drive/scan controls, quick edits, trajectory toggles and live diagnostics beneath the plot.
 
-[View the V15 Python source](TAB_Hinge_Viewer_V15.py) · [Previous V14 source](TAB_Hinge_Viewer_V14.py) · [V13 source](TAB_Hinge_Viewer_V13.py)
+[View the V16 Python source](TAB_Hinge_Viewer_V16.py) · [Previous V15 source](TAB_Hinge_Viewer_V15.py) · [V14 source](TAB_Hinge_Viewer_V14.py)
 
 The viewer is a preliminary design aid; it does not demonstrate a validated hinge. Collision checks are sampled in 2D and depend on the accuracy of the imported curves and user-entered half-widths. Enter half the physical link and obstacle thicknesses where CAD curves represent member centre-lines; use the joint relief radius only for intentional pin/hardpoint regions. Closed TAB/BAB contours are treated as filled projected obstacles, while roll-cage and other structure curves remain members. Abstract ground-reference edges are excluded. The TAB carrier is checked against obstacles and other links, but not against its own attached TAB. Plane-separated pairs are omitted on the assumption of adequate physical depth separation; planes are discrete occupancy labels, not measured 3D dimensions. The handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
 
@@ -71,7 +72,7 @@ Place the Python file alongside `TAB_Hinge_Section.csv` with columns `CurveID,X,
 
 ```powershell
 python -m pip install numpy pandas matplotlib shapely pillow
-python TAB_Hinge_Viewer_V15.py
+python TAB_Hinge_Viewer_V16.py
 ```
 
 In Geometry or Mechanism → Named mounting boundaries, save/load the allowed and excluded polygons independently of the linkage. Use Configure collision planes to assign names (e.g. P1, P2) to each rigid body or ALL for every plane. Defaults: four-bar AB=P1, CD=P2, BC=P3; Watt I AB/DCF/EG=P1, BCE/FG=P2; Watt II AB/DCE/FG=P1, BC/EF=P2; Stephenson III AB/CD/EF=P1, BCE/FG=P2. All obstacle groups default to ALL. These are proposed packaging assumptions, not 3D validation. The all-links-same-plane preset provides conservative projected screening. V14 crossing exemptions do not migrate to the plane model; rescan older candidates. The Files / Recording tab displays actual output locations. Saved JSON files and CSV comparison exports remain local; recording output is stored in `TAB_Hinge_Recordings`. Optional MP4 conversion requires FFmpeg on PATH.
@@ -98,3 +99,10 @@ As development progresses, this page can include **concept sketches**, **TAB/BAB
 *This is an ongoing collaborative student design-team project; individual contributions include requirements, early research and preliminary mechanism-synthesis software rather than claiming a completed hinge.*
 
 [← Back to main engineering portfolio](../../README.md)
+
+### V16 refinement and clearance workflow
+
+- Set the input scan range beneath the plot. For one-direction deployment, set one endpoint to zero. Both nonzero directions are required if both endpoints are nonzero. The input drive slider limits are independent of this scan interval.
+- Set the global clearance floor and optional pair-specific minimums using Clearances… or Designs → Specific pairs. The effective requirement is the maximum of the floor and pair rule; physical intersections fail even at zero clearance. Rules persist per topology and with saved candidates. Only eligible pairs in shared planes are tested, with the existing intentional connection/seam exclusions.
+- Refine selected evaluates each of eight neighbouring joint positions at no more than 0.5° input spacing. The accepted candidate must reach both requested endpoints without sampled interference or premature closure. If no feasible improvement exists, the current geometry stays unchanged. A successful refinement adopts the finer scan step. Results are sampled 2D/plane screening, not continuous or 3D clearance guarantees. Rescan older candidates under the V16 settings.
+- The global plot panel includes drive mode, slider, reset, limits, safe range, scan range, coordinate editing, refinement, first failure, live checks, visibility and trajectory toggles. Manual translation/rotation sliders appear only in Manual mode.
