@@ -424,7 +424,7 @@ class App:
         self.hit_outline=LineCollection([],colors='#e00020',linewidths=3,zorder=7); self.ax.add_collection(self.hit_outline)
         self.track_art=[self.ax.plot([],[],'D',c=TRACE_COLORS[k],ms=5,zorder=9)[0] for k in ('Left','Right')]
         from matplotlib.lines import Line2D
-        self.ax.legend(handles=[Line2D([0],[0],color=c,lw=2,label=g) for g,c in COLORS.items()]+[Line2D([0],[0],marker='o',mfc='white',mec='#202020',ls='none',label='Moving joint'),Line2D([0],[0],marker='s',mfc='#334155',mec='#f59e0b',ls='none',label='Ground pivot'),Line2D([0],[0],marker='^',mfc='#2563eb',mec='white',ls='none',label='TAB attachment'),Line2D([0],[0],marker='o',mfc='none',mec='#b600d0',ls='none',label='Selected joint')],loc='upper center',bbox_to_anchor=(.5,1.14),ncol=4,fontsize=8,frameon=False)
+        self.ax.legend(handles=[Line2D([0],[0],color=c,lw=2,label=g) for g,c in COLORS.items()]+[Line2D([0],[0],marker='x',ls='none',color='#e00020',mew=2,label='Collision'),Line2D([0],[0],marker='x',ls='none',color='#e07800',mew=2,label='Low clearance'),Line2D([0],[0],marker='o',mfc='white',mec='#202020',ls='none',label='Moving joint'),Line2D([0],[0],marker='s',mfc='#334155',mec='#f59e0b',ls='none',label='Ground pivot'),Line2D([0],[0],marker='^',mfc='#2563eb',mec='white',ls='none',label='TAB attachment'),Line2D([0],[0],marker='o',mfc='none',mec='#b600d0',ls='none',label='Selected joint')],loc='upper center',bbox_to_anchor=(.5,1.14),ncol=4,fontsize=8,frameon=False)
         self.fig.subplots_adjust(left=.10,right=.97,bottom=.13,top=.82)
         self.canvas=FigureCanvasTkAgg(self.fig,master=left); self.canvas.get_tk_widget().grid(row=0,column=0,sticky='nsew'); self.toolbar=NavigationToolbar2Tk(self.canvas,left,pack_toolbar=False); self.toolbar.grid(row=1,column=0,sticky='ew')
         global_tools=ttk.Frame(left,padding=(4,1)); global_tools.grid(row=2,column=0,sticky='ew')
@@ -600,7 +600,7 @@ class App:
         w.geometry('400x190')
 
     def edit_scan_range(self):
-        w=tk.Toplevel(self.root);w.title('Motion scan range');w.transient(self.root)
+        w=tk.Toplevel(self.root);w.title('TAB rotation scan range');w.transient(self.root)
         for label,var in [('From [deg]',self.lo),('To [deg]',self.hi),('Step [deg]',self.step),('Target TAB [deg]',self.target)]:
             f=self.row(w);ttk.Label(f,text=label,width=20).pack(side='left');ttk.Entry(f,textvariable=var,width=9).pack(side='left')
         self.button(w,'Apply',self.settings_changed,'Validate and apply scan settings.').pack(side='left',padx=6,pady=5)
@@ -625,13 +625,13 @@ class App:
 
     def edit_drive_limits(self):
         w=tk.Toplevel(self.root); w.title('Drive limits'); w.transient(self.root)
-        self.note(w,'TAB rotation slider limits are independent from the full-motion scan range.')
+        self.note(w,'TAB rotation slider limits are independent from the full-motion scan range. The reachable interval is calculated from the closed-connected linkage branches.')
         f=self.row(w)
         for title,var in [('Min °',self.drive_lo),('Max °',self.drive_hi)]:
             ttk.Label(f,text=title).pack(side='left'); ttk.Entry(f,textvariable=var,width=8).pack(side='left',padx=3)
         self.button(f,'Apply',self.apply_drive_limits,'Set manual drive limits.').pack(side='left')
         f=self.row(w)
-        for label,cmd in [('Use scan range',self.use_scan_limits),('Use safe range',self.use_safe_limits),('Reset limits',self.reset_drive_limits)]:
+        for label,cmd in [('Use scan range',self.use_scan_limits),('Use safe range',self.use_safe_limits),('Reset limits',self.reset_drive_limits),('Reachable range',self.use_reachable_limits)]:
             self.button(f,label,cmd,label).pack(side='left',padx=2)
         ttk.Label(w,textvariable=self.drive_limit_label).pack(anchor='w')
         ttk.Button(w,text='Done',command=w.destroy).pack(pady=6)
@@ -642,8 +642,8 @@ class App:
         f=self.row(self.analysis)
         for k in ('Left','Right','Sweep'): self.check(f,'TAB '+k,self.trace[k],self.update_traces,'Toggle sampled TAB endpoint path or outline sweep.').pack(side='left',padx=2)
         f=self.row(self.analysis); self.button(f,'Pick TAB endpoints',self.start_track,'Click two points on the closed TAB; they will be snapped to its curves.').pack(side='left'); self.button(f,'Auto endpoints',self.auto_track,'Use leftmost and rightmost assigned TAB coordinates.').pack(side='left',padx=4)
-        self.heading(self.analysis,'2. Motion range / evaluation settings'); f=self.row(self.analysis)
-        for title,var in [('From °',self.lo),('To °',self.hi),('Step °',self.step)]: ttk.Label(f,text=title).pack(side='left'); ttk.Entry(f,textvariable=var,width=6).pack(side='left',padx=(2,6))
+        self.heading(self.analysis,'2. TAB rotation range / evaluation settings'); f=self.row(self.analysis)
+        for title,var in [('TAB from °',self.lo),('To °',self.hi),('Step °',self.step)]: ttk.Label(f,text=title).pack(side='left'); ttk.Entry(f,textvariable=var,width=6).pack(side='left',padx=(2,6))
         f=self.row(self.analysis)
         for title,var in [('Target TAB °',self.target),('Clearance mm',self.threshold)]: ttk.Label(f,text=title).pack(side='left'); ttk.Entry(f,textvariable=var,width=8).pack(side='left',padx=3)
         f=self.row(self.analysis)
@@ -655,10 +655,11 @@ class App:
         self.button(self.analysis,'Apply range / settings',self.settings_changed,'Validate settings and refresh overlays. A new scan is required.').pack(anchor='w')
         self.button(self.analysis,'Configure collision planes',self.edit_planes,'Assign physical links and body groups to one or multiple depth planes. ALL means every plane.').pack(anchor='w',pady=3)
         self.heading(self.analysis,'3. Collision diagnostics'); ttk.Label(self.analysis,textvariable=self.pose_info,wraplength=445,justify='left').pack(anchor='w'); self.check(self.analysis,'Live check at current pose',self.live,self.refresh,'Show actual current TAB clearance and contacting components.').pack(anchor='w'); self.check(self.analysis,'Include unassigned geometry',self.unassigned,self.settings_changed,'Treat unassigned curves as stationary; duplicates may cause false hits.').pack(anchor='w'); self.check(self.analysis,'Permit TAB/BAB seam at exactly 0°',self.seam,self.settings_changed,'Allow the TAB body to touch BAB at the closed reference only. Moving linkage bars are still checked against BAB at 0° and throughout motion.').pack(anchor='w')
+        self.note(self.analysis,'Scan and drive angles are TAB rotation relative to the closed pose. The solver follows the monotonic branch with the greatest reachable TAB travel for each direction. Separate AB angles are internal kinematic coordinates.')
         self.note(self.analysis,'Trace key: B orange, C green, E ochre, F magenta, G violet, TAB left purple, TAB right cyan; sweep blue.')
         f=self.row(self.analysis); self.button(f,'Mark as closed',self.mark_closed,'Reset to original pose and explicitly accept existing contact groups at exactly zero input only.').pack(side='left'); self.button(f,'Clear closed allowance',self.clear_closed,'Remove explicitly accepted closed contacts.').pack(side='left',padx=4)
         self.check(self.analysis,'Show failed TAB samples',self.show_fail_samples,self.refresh,'Optional small red crosses along the B trajectory; off by default to avoid clutter.').pack(anchor='w')
-        self.note(self.analysis,'Red X = physical overlap; orange hollow diamond = clearance violation. Checks include TAB vs stationary geometry, every moving link vs TAB and every stationary group, and distinct rigid-link pairs that share planes. Ground-reference segments are excluded; the TAB carrier is checked against everything except its attached TAB. Intentional pin zones use the joint relief radius. Hidden components are still checked.'); self.button(self.analysis,'RUN COLLISION SCAN',self.run_scan,'Scan from closed pose in both directions, stop at a singularity, report first violation and safe rotation.').pack(fill='x',pady=4)
+        self.note(self.analysis,'Red X = physical overlap; orange X = clearance violation without intersection. Checks include TAB vs stationary geometry, every moving link vs TAB and every stationary group, and distinct rigid-link pairs that share planes. Ground-reference segments are excluded; the TAB carrier is checked against everything except its attached TAB. Intentional pin zones use the joint relief radius. Hidden components are still checked.'); self.button(self.analysis,'RUN COLLISION SCAN',self.run_scan,'Scan from closed pose in both directions, stop at a singularity, report first violation and safe rotation.').pack(fill='x',pady=4)
         self.button(self.analysis,'Go to first failure',self.jump_failure,'Move the TAB slider to the earliest sampled failure.').pack(anchor='w'); self.button(self.analysis,'Clear overlays / scan markers',self.clear_overlays,'Hide all trajectories and clear scan results.').pack(anchor='w'); ttk.Label(self.analysis,textvariable=self.collision_label,wraplength=445,justify='left',foreground='#8b2020').pack(anchor='w',pady=6)
     def build_library(self):
         self.heading(self.library,'Candidate comparison'); self.note(self.library,'Save promising designs, select one to load, adjust its joints, and save a new version. Rank current-setting full-motion-feasible designs first, then by safe opening, clearance and transmission angle. * = different settings or geometry; FAIL = current settings but full range fails. Mark three alternatives yourself.')
@@ -873,6 +874,14 @@ class App:
     def set_drive_limits(self,lo,hi):
         self.drive_lo.set(f'{lo:.12g}'); self.drive_hi.set(f'{hi:.12g}'); return self.apply_drive_limits()
     def reset_drive_limits(self): self.set_drive_limits(-180,180)
+    def use_reachable_limits(self):
+        if not self.mechanism:return self.status.set('Configure a mechanism first.')
+        branches=self.mechanism.tab_branches()
+        ends={k:(0. if v is None else max(-180.,min(180.,float(v[0][-1])))) for k,v in branches.items()}
+        if ends[-1]>=ends[1]:return self.status.set('No nonzero TAB rotation on the closed-connected branches.')
+        self.set_drive_limits(ends[-1],ends[1])
+        self.status.set('Drive limited to sampled kinematic TAB range; collision scan is still required.')
+
     def use_scan_limits(self):
         try:s=self.settings()
         except ValueError as e:return self.status.set(str(e))
@@ -1071,9 +1080,8 @@ class App:
         R,T,rot,j,q=r
         ab=''
         if valid and mech:
-            p=self.mechanism.p;u=p['B']-p['A'];v=j['B']-j['A']
-            theta=math.degrees(math.atan2(u[0]*v[1]-u[1]*v[0],np.dot(u,v)))
-            ab=f' | AB {theta:.2f}°'
+            solved=self.mechanism.solve_tab(self.angle.get())
+            if solved is not None:ab=f' | AB {solved[0]:.2f}°'
         self.pose_info.set(f'{self.drive.get()} | TAB rotation {rot:.2f}°'+ab+(f' | Transmission {q:.1f}°' if q is not None else '') if valid else 'TAB angle unreachable on selected closed-connected branch.')
         self.compact_pose.set(self.pose_info.get().split('\n')[0])
         for k in self.deleted:self.lines[k].set_visible(False)
@@ -1417,7 +1425,7 @@ class App:
         if 'full_range_feasible' in r:lines.append('Full requested motion: '+('PASS (sampled)' if r['full_range_feasible'] else 'FAIL or incomplete'))
         if r.get('clearance_margin') is not None:lines.append(f"Worst clearance margin: {r['clearance_margin']:.2f} mm")
         for a in r['branches']:
-            first=a['first']; lines.append(f"{a['direction']}: reaches TAB {a['reach']:.1f}°"+(' (closure limit)' if a['stopped'] else '')+(f"; first fail {first['angle']:.1f}°: {', '.join(first['groups'])}" if first else '; no sampled violation'))
+            first=a['first']; lines.append(f"{a['direction']}: reaches TAB {a['reach']:.1f}°"+(' (unreachable / reversal / closure limit)' if a['stopped'] else '')+(f"; first fail {first['angle']:.1f}°: {', '.join(first['groups'])}" if first else '; no sampled violation'))
         layout=r.get('settings',{}).get('planes',{})
         if layout:lines.append('Plane layout: '+ ' | '.join(f'{name}: {plane}' for name,plane in layout.items())+' (disjoint planes assumed clear)')
         tightest=sorted(r.get('pair_minima',{}).items(),key=lambda item:item[1])[:6]
@@ -1442,8 +1450,9 @@ class App:
         self.invalidate(); self.update_traces(); self.refresh()
     def advice(self,r):
         b=r['best']; target=r['settings']['target']; out=[f"Best direction: {b['direction']}; safe opening {b['safe']:.1f}° / target {target:g}°."]
-        if b['first']:out.append('First restriction: '+', '.join(b['first']['groups'])+f" at TAB {b['first']['angle']:.1f}°. Inspect the named link/body pair, then reposition joints or revise link routing to increase separation.")
-        if b['stopped']:out.append('Closure limit reached: adjust link length ratios or fixed pivot spacing; avoid toggles.')
+        coordinate=r['settings'].get('drive_coordinate','AB')
+        if b['first']:out.append('First restriction: '+', '.join(b['first']['groups'])+f" at {coordinate} {b['first']['angle']:.1f}°. Inspect the named link/body pair, then reposition joints or revise link routing to increase separation.")
+        if b['stopped']:out.append('Requested range is unreachable on the selected branch: possible linkage closure limit or TAB rotation reversal.')
         if b['quality'] is not None and b['quality']<30:out.append('Transmission angle below 30°: try different rocker/coupler geometry. 30° is a screening heuristic, not a requirement.')
         if r.get('full_range_feasible') is False:out.append('Full requested range fails or is incomplete; refinement will not accept this geometry.')
         if b['safe']>=target:out.append('Target reached in sampled curve model. Check clearances, link packaging and 3D geometry before shortlisting.')
