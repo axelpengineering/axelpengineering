@@ -264,7 +264,7 @@ class Mechanism:
                 raw=pose[2]
                 unwrapped+=(raw-last_raw+180.)%360.-180.;last_raw=raw
                 if not direction:
-                    if abs(unwrapped)<1e-7:continue
+                    if abs(unwrapped)<1e-7:break  # no locally invertible TAB motion (e.g. parallelogram)
                     direction=1 if unwrapped>0 else -1
                 if direction*(unwrapped-tab[-1])<=1e-9:break
                 tab.append(unwrapped);crank.append(theta)
