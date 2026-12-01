@@ -4,7 +4,6 @@ Run from the application folder:
     python -m unittest -v test_TAB_Hinge_V32
 """
 import json
-import shutil
 import tempfile
 import unittest
 import numpy as np
@@ -13,6 +12,14 @@ from pathlib import Path
 from shapely.geometry import box
 
 import TAB_Hinge_Viewer_V32 as app
+
+
+def write_test_geometry(folder):
+    """Write a tiny synthetic CSV; tests must not need private vehicle geometry."""
+    (folder / "TAB_Hinge_Section.csv").write_text(
+        "CurveID,X,Y\nTAB,0,0\nTAB,1,0\nBAB,0,1\nBAB,1,1\n",
+        encoding="utf-8",
+    )
 
 
 class DummyCollisionEngine:
@@ -86,10 +93,9 @@ class ClearanceRulesTests(unittest.TestCase):
 
 class MigrationTests(unittest.TestCase):
     def test_v30_project_migrates_to_v31_without_losing_pair_intent(self):
-        source_folder = Path(__file__).resolve().parent
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            shutil.copy2(source_folder / "TAB_Hinge_Section.csv", folder / "TAB_Hinge_Section.csv")
+            write_test_geometry(folder)
             (folder / "TAB_Hinge_Groups_V30.json").write_text(json.dumps({
                 "scan_ui": {"threshold": 0.0},
                 "pair_clearances": {"4-bar": {"Link AB / TAB": 0.0, "Link CD / TAB": 5.0}},
@@ -219,7 +225,7 @@ class V32MigrationTests(unittest.TestCase):
     def test_v31_files_are_copied_to_v32_without_modifying_v31(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            shutil.copy2(Path(__file__).resolve().parent / 'TAB_Hinge_Section.csv', folder / 'TAB_Hinge_Section.csv')
+            write_test_geometry(folder)
             old_settings = dict(app.DEFAULT19, weights=[25, 20, 15, 10, 10, 10, 5, 5], objective_model='v27')
             (folder / 'TAB_Hinge_V31_Settings.json').write_text(json.dumps(old_settings), encoding='utf-8')
             (folder / 'TAB_Hinge_Groups_V31.json').write_text(json.dumps({'version': 'V31'}), encoding='utf-8')
