@@ -53,10 +53,11 @@ A Python-based interactive mechanism viewer was developed to investigate candida
 - V12: global joint/link label toggle; distinct square ground-pivot, triangular TAB-attachment and circular moving-joint markers; optional optimizer projection onto the nearest assigned TAB/BAB curve.
 - V13: sampled pairwise collision and clearance checks for every moving linkage bar against the moving TAB, BAB, roll cage, internal structure and included unassigned curves, plus link-to-link checks outside shared pin zones. Adds link/obstacle half-width envelopes, configurable joint relief zones, filled closed TAB/BAB contours, and per-pair minimum-clearance reporting.
 - V14: topology-aware rigid-body grouping for ternary links, explicit per-topology out-of-plane crossing allowances (conservative default: none), named allowed/excluded mounting-boundary presets, and automatic saving of boundary changes. Separate link/body interference remains enabled even for permitted link pairs.
+- V15: topology-specific editable depth-plane assignments for every physical link, including the TAB carrier, and all body/obstacle groups; multiple named planes or ALL; default layer layouts and a conservative all-links-same-plane preset. Adds a separate Chassis group, shared plot label/drag toolbar, and full boundary editing and named presets in both Geometry and Mechanism.
 
-[View the V14 Python source](TAB_Hinge_Viewer_V14.py) · [Previous V13 source](TAB_Hinge_Viewer_V13.py) · [V12 source](TAB_Hinge_Viewer_V12.py)
+[View the V15 Python source](TAB_Hinge_Viewer_V15.py) · [Previous V14 source](TAB_Hinge_Viewer_V14.py) · [V13 source](TAB_Hinge_Viewer_V13.py)
 
-The viewer is a preliminary design aid; it does not demonstrate a validated hinge. Collision checks are sampled in 2D and depend on the accuracy of the imported curves and user-entered half-widths. Enter half the physical link and obstacle thicknesses where CAD curves represent member centre-lines; use the joint relief radius only for intentional pin/hardpoint regions. Closed TAB/BAB contours are treated as filled projected obstacles, while roll-cage and other structure curves remain members. The TAB carrier and abstract ground-reference edges are excluded from the moving-link checks. The handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
+The viewer is a preliminary design aid; it does not demonstrate a validated hinge. Collision checks are sampled in 2D and depend on the accuracy of the imported curves and user-entered half-widths. Enter half the physical link and obstacle thicknesses where CAD curves represent member centre-lines; use the joint relief radius only for intentional pin/hardpoint regions. Closed TAB/BAB contours are treated as filled projected obstacles, while roll-cage and other structure curves remain members. Abstract ground-reference edges are excluded. The TAB carrier is checked against obstacles and other links, but not against its own attached TAB. Plane-separated pairs are omitted on the assumption of adequate physical depth separation; planes are discrete occupancy labels, not measured 3D dimensions. The handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
 
 ### Four-bar motion demonstration
 
@@ -70,10 +71,10 @@ Place the Python file alongside `TAB_Hinge_Section.csv` with columns `CurveID,X,
 
 ```powershell
 python -m pip install numpy pandas matplotlib shapely pillow
-python TAB_Hinge_Viewer_V14.py
+python TAB_Hinge_Viewer_V15.py
 ```
 
-In Mechanism → Named mounting boundaries, save or load the allowed and excluded polygons independently of the current linkage. In Paths / collision → Configure allowed link crossings, enable only pairs physically separated in depth with sufficient clearance. These are user-confirmed assumptions, not 3D validation. Rescan V13 candidates with the new collision model. The Files / Recording tab displays actual output locations. Saved JSON files and CSV comparison exports remain local; recording output is stored in `TAB_Hinge_Recordings`. Optional MP4 conversion requires FFmpeg on PATH.
+In Geometry or Mechanism → Named mounting boundaries, save/load the allowed and excluded polygons independently of the linkage. Use Configure collision planes to assign names (e.g. P1, P2) to each rigid body or ALL for every plane. Defaults: four-bar AB=P1, CD=P2, BC=P3; Watt I AB/DCF/EG=P1, BCE/FG=P2; Watt II AB/DCE/FG=P1, BC/EF=P2; Stephenson III AB/CD/EF=P1, BCE/FG=P2. All obstacle groups default to ALL. These are proposed packaging assumptions, not 3D validation. The all-links-same-plane preset provides conservative projected screening. V14 crossing exemptions do not migrate to the plane model; rescan older candidates. The Files / Recording tab displays actual output locations. Saved JSON files and CSV comparison exports remain local; recording output is stored in `TAB_Hinge_Recordings`. Optional MP4 conversion requires FFmpeg on PATH.
 
 ## Future development log
 
