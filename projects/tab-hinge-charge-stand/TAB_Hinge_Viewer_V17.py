@@ -339,6 +339,11 @@ class App:
         self.lo=tk.StringVar(value='-90'); self.hi=tk.StringVar(value='90'); self.step=tk.StringVar(value='1'); self.target=tk.StringVar(value='90'); self.threshold=tk.StringVar(value='0'); self.link_half_width=tk.StringVar(value='0'); self.obstacle_half_width=tk.StringVar(value='0'); self.joint_relief_radius=tk.StringVar(value='0'); self.unassigned=tk.BooleanVar(value=True); self.seam=tk.BooleanVar(value=True); self.live=tk.BooleanVar(value=True); self.show_fail_samples=tk.BooleanVar(value=False)
         self.selected_joint=tk.StringVar(value='A'); self.x_entry=tk.StringVar(); self.y_entry=tk.StringVar(); self.name=tk.StringVar(value='Candidate 01'); self.refine_step=tk.StringVar(value='10')
         self.quick_collision=tk.StringVar(value='No collision check yet.'); self.collision_label=tk.StringVar(value='No collision scan yet.'); self.guidance=tk.StringVar(value='Run a scan, then save a candidate to compare alternatives.')
+        # Shared UI state must exist before any tab binds to it.
+        self.pose_info=tk.StringVar(master=root,value='Closed pose')
+        self.compact_pose=tk.StringVar(master=root,value='Closed pose')
+        self.drive_limit_label=tk.StringVar(master=root,value=f'Active limits: {self.manual_limits[0]:g}° to {self.manual_limits[1]:g}°')
+        self.manual_widgets=[];self.manual_window=None
         top=ttk.Frame(root,padding=(8,4)); top.grid(row=0,column=0,sticky='ew'); ttk.Label(top,textvariable=self.status,font=('Segoe UI',11,'bold'),wraplength=1250).pack(anchor='w'); ttk.Label(top,textvariable=self.help,foreground='#44546a',wraplength=1250).pack(anchor='w')
         main=ttk.Panedwindow(root,orient='horizontal'); main.grid(row=1,column=0,sticky='nsew',padx=6,pady=3); root.grid_rowconfigure(1,weight=1); root.grid_columnconfigure(0,weight=1)
         left=ttk.Frame(main); right=ttk.Frame(main,width=500); main.add(left,weight=3); main.add(right,weight=2); left.grid_columnconfigure(0,weight=1); left.grid_rowconfigure(0,weight=1,minsize=80)
@@ -449,7 +454,22 @@ class App:
         if not hasattr(self,'region_status'): self.region_status=tk.StringVar()
         ttk.Label(parent,textvariable=self.region_status,wraplength=445,justify='left').pack(anchor='w')
     def slider(self,parent,name,var,lo,hi):
-        f=self.row(parent); ttk.Label(f,text=name,width=18).pack(side='left'); val=ttk.Label(f,width=8); val.pack(side='right'); s=ttk.Scale(f,from_=lo,to=hi,variable=var,command=lambda _ :self.refresh()); s.pack(side='left',fill='x',expand=True); var.trace_add('write',lambda *_:val.configure(text=f'{var.get():.1f}')); val.configure(text=f'{var.get():.1f}'); Tip(s,name+'; move the slider to update the current pose.',self.help); return s
+        f=self.row(parent)
+        ttk.Label(f,text=name,width=18).pack(side='left')
+        val=ttk.Label(f,width=8);val.pack(side='right')
+        s=ttk.Scale(f,from_=lo,to=hi,variable=var,command=lambda _:self.refresh())
+        s.pack(side='left',fill='x',expand=True)
+        def update_value(*_):
+            if val.winfo_exists():val.configure(text=f'{var.get():.1f}')
+        trace_id=var.trace_add('write',update_value)
+        def remove_trace(event):
+            if event.widget is val:
+                try:var.trace_remove('write',trace_id)
+                except tk.TclError:pass
+        val.bind('<Destroy>',remove_trace,add='+')
+        update_value()
+        Tip(s,name+'; move the slider to update the current pose.',self.help)
+        return s
     def build_mechanism(self):
         self.heading(self.mech,'1. Choose topology'); f=self.row(self.mech)
         for m in JOINTS: ttk.Radiobutton(f,text=m,value=m,variable=self.mode,command=self.change_topology).pack(side='left',padx=3)
@@ -469,9 +489,6 @@ class App:
         self.button(self.mech,'Configure collision planes',self.edit_planes,'Assign the active mechanism links to depth planes.').pack(anchor='w',pady=3)
         self.build_boundary_controls(self.mech,'3. Closed mounting region')
     def build_global_drive(self,parent):
-        self.drive_limit_label=tk.StringVar(value=f'Active limits: {self.manual_limits[0]:g}° to {self.manual_limits[1]:g}°')
-        self.pose_info=tk.StringVar()
-        self.manual_widgets=[];self.manual_window=None
         f=self.row(parent)
         for label,cmd,tip in [('Mechanism',lambda:self.set_drive('Mechanism'),'Drive linkage.'),('Manual…',self.open_manual_axes,'Manual TAB translation and rotation.'),('Reset 0°',self.reset,'Return to closed pose.'),('Limits…',self.edit_drive_limits,'Set drive limits.'),('Safe range',self.use_safe_limits,'Use last sampled safe interval.')]:
             self.button(f,label,cmd,tip).pack(side='left',padx=1)
@@ -491,7 +508,6 @@ class App:
             self.check(f,{'Left':'L','Right':'R'}.get(key,key),self.trace[key],self.update_traces,'Toggle '+key+' trajectory or sweep.').pack(side='left',padx=1)
         self.button(f,'Clear',self.hide_paths,'Hide paths without clearing scans.').pack(side='left')
         self.wrap_control_row(f)
-        self.compact_pose=tk.StringVar(value='Closed pose')
         ttk.Label(parent,textvariable=self.compact_pose,width=1).pack(anchor='w',fill='x')
         ttk.Label(parent,textvariable=self.quick_collision,foreground='#8b2020',width=1).pack(anchor='w',fill='x')
 
