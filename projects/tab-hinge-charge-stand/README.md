@@ -119,3 +119,17 @@ The graph shrinks when the window is resized; drive, joint editing, quick scans,
 - The internal AB solver remains the forward closure solver; its inverse follows a monotonic branch connected to the closed configuration. Where multiple branches produce the same signed rotation, the greatest sampled reachable range is selected. Internal branch sampling uses 0.25 degree AB increments, and inverse angle solutions use bracketed refinement. Flat TAB-angle mechanisms (e.g. pure-translation parallelograms) cannot be driven by TAB rotation alone. The sampled branch/clearance model is not a continuous or 3D guarantee.
 - Red crosses mark actual intersections; orange crosses mark clearance-only violations. Small red crosses show failing sampled configurations along the B trajectory when enabled.
 - Prior project geometry, candidate definitions, plane/clearance settings, and named presets remain loadable. Prior AB-based scan intervals and drive limits are reset rather than reinterpreted; previous metrics are stale and require rescanning. Recordings include requested TAB angle and internal AB angle. Effort plots use TAB angle on the horizontal axis but torque and equivalent handle force remain referenced to AB, not the actual TAB lifting point.
+
+
+## Latest simulation software release — V32
+
+The versioned Python viewer is now maintained alongside this project page.
+
+V32 adds an initial-upward-opening feasibility check, a stronger compact-link objective, optional estimated link-mass reporting from a supplied linear mass, and an anchored mechanism-scaling control. The V31 source and regression tests are retained as a baseline.
+
+- [V32 source code](./TAB_Hinge_Viewer_V32.py)
+- [V32 regression tests](./test_TAB_Hinge_V32.py)
+- [V32 setup and release notes](./README_V32.md)
+- [Windows launcher](./Run_TAB_Hinge_V32.bat)
+
+The development regression suite passed 23 tests. Vehicle geometry CSVs and local project-state files are intentionally kept out of this public repository; they remain user-managed local project data.
