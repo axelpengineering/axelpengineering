@@ -374,7 +374,7 @@ class App:
         f=self.row(parent); self.button(f,'Draw exclusion',lambda:self.start_boundary('exclude'),'Click a forbidden polygon; right-click to finish.').pack(side='left'); self.button(f,'Auto roll cage',self.auto_exclusion,'Build a closed forbidden polygon from roll cage curves.').pack(side='left',padx=4); self.button(f,'Clear exclusion',self.clear_exclusion,'Remove the forbidden polygon.').pack(side='left')
         self.check(parent,'Exclude joints inside / on boundary',self.restrict_exclusion,self.constraint_changed,'Reject closed-position joint placement inside or on the forbidden polygon, including optimizer moves.').pack(anchor='w')
         if not hasattr(self,'region_status'): self.region_status=tk.StringVar()
-         ttk.Label(parent,textvariable=self.region_status,wraplength=445,justify='left').pack(anchor='w')
+        ttk.Label(parent,textvariable=self.region_status,wraplength=445,justify='left').pack(anchor='w')
     def slider(self,parent,name,var,lo,hi):
         f=self.row(parent); ttk.Label(f,text=name,width=18).pack(side='left'); val=ttk.Label(f,width=8); val.pack(side='right'); s=ttk.Scale(f,from_=lo,to=hi,variable=var,command=lambda _ :self.refresh()); s.pack(side='left',fill='x',expand=True); var.trace_add('write',lambda *_:val.configure(text=f'{var.get():.1f}')); val.configure(text=f'{var.get():.1f}'); Tip(s,name+'; move the slider to update the current pose.',self.help); return s
     def build_mechanism(self):
