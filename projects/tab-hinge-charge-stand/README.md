@@ -52,8 +52,9 @@ A Python-based interactive mechanism viewer was developed to investigate candida
 - V11: concealed-hinge Watt I topology with two moving ternary links, a moving TAB carrier, seven editable revolute joints, and a normalized example. Both loop closures are checked at every sampled pose.
 - V12: global joint/link label toggle; distinct square ground-pivot, triangular TAB-attachment and circular moving-joint markers; optional optimizer projection onto the nearest assigned TAB/BAB curve.
 - V13: sampled pairwise collision and clearance checks for every moving linkage bar against the moving TAB, BAB, roll cage, internal structure and included unassigned curves, plus link-to-link checks outside shared pin zones. Adds link/obstacle half-width envelopes, configurable joint relief zones, filled closed TAB/BAB contours, and per-pair minimum-clearance reporting.
+- V14: topology-aware rigid-body grouping for ternary links, explicit per-topology out-of-plane crossing allowances (conservative default: none), named allowed/excluded mounting-boundary presets, and automatic saving of boundary changes. Separate link/body interference remains enabled even for permitted link pairs.
 
-[View the V13 Python source](TAB_Hinge_Viewer_V13.py) · [Previous V12 source](TAB_Hinge_Viewer_V12.py) · [V11 source](TAB_Hinge_Viewer_V11.py)
+[View the V14 Python source](TAB_Hinge_Viewer_V14.py) · [Previous V13 source](TAB_Hinge_Viewer_V13.py) · [V12 source](TAB_Hinge_Viewer_V12.py)
 
 The viewer is a preliminary design aid; it does not demonstrate a validated hinge. Collision checks are sampled in 2D and depend on the accuracy of the imported curves and user-entered half-widths. Enter half the physical link and obstacle thicknesses where CAD curves represent member centre-lines; use the joint relief radius only for intentional pin/hardpoint regions. Closed TAB/BAB contours are treated as filled projected obstacles, while roll-cage and other structure curves remain members. The TAB carrier and abstract ground-reference edges are excluded from the moving-link checks. The handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
 
@@ -69,10 +70,10 @@ Place the Python file alongside `TAB_Hinge_Section.csv` with columns `CurveID,X,
 
 ```powershell
 python -m pip install numpy pandas matplotlib shapely pillow
-python TAB_Hinge_Viewer_V13.py
+python TAB_Hinge_Viewer_V14.py
 ```
 
-The Files / Recording tab displays actual output locations. Saved JSON files and CSV comparison exports remain local; recording output is stored in `TAB_Hinge_Recordings`. Optional MP4 conversion requires FFmpeg on PATH.
+In Mechanism → Named mounting boundaries, save or load the allowed and excluded polygons independently of the current linkage. In Paths / collision → Configure allowed link crossings, enable only pairs physically separated in depth with sufficient clearance. These are user-confirmed assumptions, not 3D validation. Rescan V13 candidates with the new collision model. The Files / Recording tab displays actual output locations. Saved JSON files and CSV comparison exports remain local; recording output is stored in `TAB_Hinge_Recordings`. Optional MP4 conversion requires FFmpeg on PATH.
 
 ## Future development log
 
