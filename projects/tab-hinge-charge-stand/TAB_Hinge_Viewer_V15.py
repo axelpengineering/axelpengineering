@@ -325,7 +325,7 @@ class App:
         self.hit_outline=LineCollection([],colors='#e00020',linewidths=3,zorder=7); self.ax.add_collection(self.hit_outline)
         self.track_art=[self.ax.plot([],[],'D',c=TRACE_COLORS[k],ms=5,zorder=9)[0] for k in ('Left','Right')]
         from matplotlib.lines import Line2D
-        self.ax.legend(handles=[Line2D([0],[0],color=c,lw=2,label=g) for g,c in COLORS.items()]+[Line2D([0],[0],marker='o',mfc='white',mec='#202020',ls='none',label='Moving joint'),Line2D([0],[0],marker='s',mfc='#334155',mec='#f59e0b',ls='none',label='Ground pivot'),Line2D([0],[0],marker='^',mfc='#2563eb',mec='white',ls='none',label='TAB attachment'),Line2D([0],[0],marker='o',mfc='none',mec='#b600d0',ls='none',label='Selected joint')],loc='upper center',bbox_to_anchor=(.5,1.14),ncol=3,fontsize=8,frameon=False)
+        self.ax.legend(handles=[Line2D([0],[0],color=c,lw=2,label=g) for g,c in COLORS.items()]+[Line2D([0],[0],marker='o',mfc='white',mec='#202020',ls='none',label='Moving joint'),Line2D([0],[0],marker='s',mfc='#334155',mec='#f59e0b',ls='none',label='Ground pivot'),Line2D([0],[0],marker='^',mfc='#2563eb',mec='white',ls='none',label='TAB attachment'),Line2D([0],[0],marker='o',mfc='none',mec='#b600d0',ls='none',label='Selected joint')],loc='upper center',bbox_to_anchor=(.5,1.14),ncol=4,fontsize=8,frameon=False)
         self.fig.subplots_adjust(top=.85)
         self.canvas=FigureCanvasTkAgg(self.fig,master=left); self.canvas.get_tk_widget().pack(fill='both',expand=True); self.toolbar=NavigationToolbar2Tk(self.canvas,left,pack_toolbar=False); self.toolbar.pack(fill='x')
         global_tools=ttk.Frame(left,padding=(8,3)); global_tools.pack(fill='x')
@@ -362,6 +362,7 @@ class App:
         f=self.row(self.geo); self.button(f,'Delete selected curves',self.delete_curves,'Exclude selected curves from plotting, snapping and collision; original CSV stays unchanged.').pack(side='left'); self.button(f,'Undo delete',self.undo_delete,'Restore the last deleted batch with its original assignments.').pack(side='left',padx=4); self.button(f,'Restore all',self.restore_curves,'Restore every excluded curve.').pack(side='left')
         self.button(self.geo,'Delete ALL unassigned curves',self.delete_unassigned,'Exclude every unassigned curve, even hidden ones. Undo restores the entire batch.').pack(anchor='w',pady=4)
         self.button(self.geo,'Mark as closed',self.mark_closed,'Accept existing contacts at the original closed pose only.').pack(anchor='w',pady=4)
+        self.button(self.geo,'Configure collision planes',self.edit_planes,'Assign geometry groups and physical links to depth planes.').pack(anchor='w',pady=3)
         self.heading(self.geo,'2. Manual motion'); self.button(self.geo,'Switch to manual',lambda:self.set_drive('Manual'),'Move the TAB freely without a linkage.').pack(anchor='w'); self.button(self.geo,'Pick manual pivot',self.start_pivot,'Click on closed geometry to set a rotation centre.').pack(anchor='w',pady=4)
         self.manual_widgets=[]
         for name,var,limits in zip(['X shift [mm]','Y shift [mm]','Rotation [deg]'],self.manual,[(-self.span,self.span),(-self.span,self.span),(-180,180)]):
@@ -393,6 +394,7 @@ class App:
         self.link_table=ttk.Treeview(self.mech,columns=('edge','rank','len','ratio'),show='headings',height=4)
         for k,n,w in [('edge','Segment',75),('rank','Rank',55),('len','Length mm',90),('ratio','Length / s',95)]:self.link_table.heading(k,text=n);self.link_table.column(k,width=w)
         self.link_table.pack(fill='x'); self.class_info=tk.StringVar(); ttk.Label(self.mech,textvariable=self.class_info,wraplength=445,justify='left').pack(anchor='w')
+        self.button(self.mech,'Configure collision planes',self.edit_planes,'Assign the active mechanism links to depth planes.').pack(anchor='w',pady=3)
         self.build_boundary_controls(self.mech,'3. Closed mounting region')
         self.heading(self.mech,'4. Drive'); self.button(self.mech,'Switch to mechanism',lambda:self.set_drive('Mechanism'),'Activate the configured linkage and input slider.').pack(anchor='w'); self.input_widget=self.slider(self.mech,'Input Δθ [deg]',self.angle,*self.manual_limits)
         self.note(self.mech,'Manual input limits (independent of scan range). Keep 0° within the interval.')
@@ -577,7 +579,7 @@ class App:
             self.status.set('Largest closed TAB/BAB polygon enabled. Inspect outline and placement status.')
         except ValueError as e:self.status.set(str(e))
     def start_boundary(self,kind='allow'):
-        self.cancel_picking(); self.reset(); self.boundary_kind=kind; self.boundary_pending=[]; self.status.set('Click '+kind+' polygon vertices in order; right-click to finish; Esc cancels.')
+        self.edit.set(False); self.cancel_picking(); self.reset(); self.boundary_kind=kind; self.boundary_pending=[]; self.status.set('Click '+kind+' polygon vertices in order; right-click to finish; Esc cancels.')
     def finish_boundary(self):
         if len(self.boundary_pending)<3:return self.status.set('Need at least three boundary vertices.')
         try:self.set_boundary(self.boundary_pending,self.boundary_kind)
@@ -623,7 +625,7 @@ class App:
         self.selected.clear(); self.track=None; self.collision_cache=None; self.invalidate(); self.update_library(); self.update_traces(); self.refresh(); self.status.set(f'Assigned {n} curves to {self.group.get()}.')
     def set_drive(self,mode):
         if mode=='Mechanism' and not self.mechanism: self.status.set('Configure joints first.'); return
-        self.pending=None; self.pick_track=None; self.pick_pivot=False; self.drive.set(mode); self.reset(); self.update_traces()
+        self.edit.set(False); self.pending=None; self.pick_track=None; self.pick_pivot=False; self.drive.set(mode); self.reset(); self.update_traces()
     def apply_drive_limits(self):
         try:
             lo,hi=float(self.drive_lo.get()),float(self.drive_hi.get())
@@ -1276,7 +1278,7 @@ class App:
             neg,pos=self.branches(m,{'lo':-180,'hi':180,'step':3});frames=neg[:0:-1]+pos
             pts=np.array([v for _,r in frames for v in r[3].values()]);lo=pts.min(axis=0);hi=pts.max(axis=0);pad=max(hi-lo)*.15+.1;animation['bounds']=(lo-pad,hi+pad)
             animation['frames']=frames+frames[-2:0:-1];animation['i']=len(neg)-1;render(0,m.solve(0))
-            info.set(self.describe_links(m)+'\nClosed crossing pairs: '+(', '.join(crossing_pairs(m,m.p)) or 'none')+'\nTAB carrier: '+''.join(carrier_edge(mode))+'. Preview follows connected sampled range; not a vehicle collision check.')
+            info.set(self.describe_links(m)+'\nClosed projected crossing pairs (not a collision verdict): '+(', '.join(crossing_pairs(m,m.p)) or 'none')+'\nTAB carrier: '+''.join(carrier_edge(mode))+'. Preview follows connected sampled range; not a vehicle collision check.')
         f=ttk.Frame(w);f.pack(fill='x',padx=10);ttk.Button(f,textvariable=playtext,command=toggle).pack(side='left');ttk.Button(f,text='Reset preview',command=preview).pack(side='left',padx=5);ttk.Label(f,textvariable=angletext).pack(side='left')
         def close():stop();w.destroy()
         w.protocol('WM_DELETE_WINDOW',close)
@@ -1323,7 +1325,9 @@ class App:
     def update_effort_live(self,r):
         if not hasattr(self,'effort_live'):return
         if not self.mechanism or self.drive.get()!='Mechanism' or r is None:self.effort_live.set('Drive a valid mechanism pose.');return
-        m=self.mechanism; j=r[3]; crossings=crossing_pairs(m,j); ground=m.p['D']-m.p['A']; alpha=math.degrees(math.atan2(ground[1],ground[0]));
+        m=self.mechanism; j=r[3]; layout=self.active_planes(m.mode)
+        crossings=[pair+(' [same plane]' if share_plane(layout,*['Link '+name for name in pair.split(' / ')]) else ' [separate planes]') for pair in crossing_pairs(m,j)]
+        ground=m.p['D']-m.p['A']; alpha=math.degrees(math.atan2(ground[1],ground[0]));
         base=f'Ground orientation: {alpha:.1f}° | first-loop branch: {m.side1:+d}'+(f' | second-loop branch: {m.side2:+d}' if m.mode!='4-bar' else '')+'\nProjected crossings: '+(', '.join(crossings) or 'none')
         self.pose_info.set(self.pose_info.get()+'\n'+base)
         try:out=effort_at(m,self.angle.get(),*self.effort_parameters())
