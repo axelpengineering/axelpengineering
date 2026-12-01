@@ -66,3 +66,8 @@ The 2× drawing scale and 77 mm BAB ground-clearance offset are provisional and 
 - TAB_Hinge_Demo.mp4 — concept-stage motion recording
 
 The section CSV and user-specific project state are intentionally not published.
+
+
+## V32.1 compatibility patch
+
+For candidate-load errors such as `KeyError: 'signs'`, use [TAB_Hinge_Viewer_V32_1.py](./TAB_Hinge_Viewer_V32_1.py). It completes partial saved requirement dictionaries and preserves the active project's coordinate orientation when candidate signs are missing or malformed. It continues using the existing V32 project-data files.
