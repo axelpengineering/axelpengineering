@@ -1,0 +1,16 @@
+# Local CATIA geometry export (supply your own)
+TAB_Hinge_Section.csv
+
+# User-specific project state, candidates and presets
+TAB_Hinge_Groups_V*.json
+TAB_Hinge_Designs_V*.json
+TAB_Hinge_Geometry_Presets_V*.json
+TAB_Hinge_Boundary_Presets_V*.json
+TAB_Hinge_Label_Layout_V*.json
+TAB_Hinge_V*_Settings.json
+
+# Local analysis outputs
+TAB_Hinge_Design_Comparison_V*.csv
+TAB_Hinge_Recordings/
+TAB_Hinge_Diagnostics/
+TAB_Hinge_V*_Errors.log
