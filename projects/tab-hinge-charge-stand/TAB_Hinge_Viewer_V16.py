@@ -446,8 +446,14 @@ class App:
         self.pose_info=tk.StringVar()
         self.global_pose_label=ttk.Label(parent,textvariable=self.pose_info,wraplength=630,justify='left'); self.global_pose_label.pack(anchor='w')
         f=self.row(parent)
-        for label,cmd,tip in [('Edit coordinates',self.start_numeric,'Edit active mechanism joint coordinates.'),('Refine selected',self.refine,'Test the selected joint under full-motion collision constraints.'),('Scan motion',self.run_scan,'Check the whole configured input range.'),('First failure',self.jump_failure,'Inspect first sampled failure.'),('Clearances…',self.edit_pair_clearances,'Edit pair-specific minimum clearances.')]:
+        for label,cmd,tip in [('Edit coordinates',self.quick_edit_coordinates,'Edit active mechanism joint coordinates.'),('Refine selected',self.refine,'Test the selected joint under full-motion collision constraints.'),('Scan motion',self.run_scan,'Check the whole configured input range.'),('First failure',self.jump_failure,'Inspect first sampled failure.'),('Clearances…',self.edit_pair_clearances,'Edit pair-specific minimum clearances.')]:
             self.button(f,label,cmd,tip).pack(side='left',padx=2)
+        f=self.row(parent)
+        ttk.Label(f,text='Scan input °').pack(side='left')
+        for label,var in [('From',self.lo),('To',self.hi),('Step',self.step)]:
+            ttk.Label(f,text=label).pack(side='left',padx=(4,1))
+            ttk.Entry(f,textvariable=var,width=5).pack(side='left')
+        self.button(f,'Apply',self.settings_changed,'Apply scan range and invalidate stale results.').pack(side='left',padx=3)
         f=self.row(parent)
         self.check(f,'Live',self.live,self.refresh,'Evaluate current pose collision and clearance.').pack(side='left')
         self.check(f,'Links',self.show_links,self.refresh,'Show links and joints.').pack(side='left')
@@ -459,6 +465,10 @@ class App:
             self.check(f,key,self.trace[key],self.update_traces,'Toggle the sampled trajectory or TAB sweep.').pack(side='left')
         self.button(f,'Hide paths',self.hide_paths,'Hide paths without invalidating the last collision scan.').pack(side='left',padx=3)
         ttk.Label(parent,textvariable=self.quick_collision,foreground='#8b2020',wraplength=630,justify='left').pack(anchor='w')
+
+    def quick_edit_coordinates(self):
+        if self.mechanism:self.mode.set(self.mechanism.mode)
+        self.start_numeric()
 
     def hide_paths(self):
         for v in self.trace.values():v.set(False)
@@ -502,7 +512,7 @@ class App:
         self.note(self.analysis,'Red X = physical overlap; orange hollow diamond = clearance violation. Checks include TAB vs stationary geometry, every moving link vs TAB and every stationary group, and distinct rigid-link pairs that share planes. Ground-reference segments are excluded; the TAB carrier is checked against everything except its attached TAB. Intentional pin zones use the joint relief radius. Hidden components are still checked.'); self.button(self.analysis,'RUN COLLISION SCAN',self.run_scan,'Scan from closed pose in both directions, stop at a singularity, report first violation and safe rotation.').pack(fill='x',pady=4)
         self.button(self.analysis,'Go to first failure',self.jump_failure,'Move the input slider to the first failure in the best opening direction.').pack(anchor='w'); self.button(self.analysis,'Clear overlays / scan markers',self.clear_overlays,'Hide all trajectories and clear scan results.').pack(anchor='w'); ttk.Label(self.analysis,textvariable=self.collision_label,wraplength=445,justify='left',foreground='#8b2020').pack(anchor='w',pady=6)
     def build_library(self):
-        self.heading(self.library,'Candidate comparison'); self.note(self.library,'Save promising designs, select one to load, adjust its joints, and save a new version. Rank by safe opening, clearance and transmission angle. * = different settings or geometry. Mark three alternatives yourself.')
+        self.heading(self.library,'Candidate comparison'); self.note(self.library,'Save promising designs, select one to load, adjust its joints, and save a new version. Rank current-setting full-motion-feasible designs first, then by safe opening, clearance and transmission angle. * = different settings or geometry; FAIL = current settings but full range fails. Mark three alternatives yourself.')
         f=self.row(self.library); ttk.Entry(f,textvariable=self.name).pack(side='left',fill='x',expand=True); self.button(f,'Save candidate',self.add_design,'Evaluate current mechanism and save its coordinates, settings and metrics.').pack(side='left',padx=3)
         columns=('name','type','safe','clear','quality','hits','flag','ratios'); frame=ttk.Frame(self.library); frame.pack(fill='both',expand=True)
         self.table=ttk.Treeview(frame,columns=columns,show='headings',height=10,selectmode='browse')
@@ -510,7 +520,7 @@ class App:
         self.table.pack(side='top',fill='both',expand=True); scroll=ttk.Scrollbar(frame,orient='horizontal',command=self.table.xview); scroll.pack(fill='x'); self.table.configure(xscrollcommand=scroll.set); self.table.bind('<<TreeviewSelect>>',self.design_selected)
         f=self.row(self.library)
         for label,cmd,tip in [('Load',self.load_design,'Load selected candidate with its saved settings.'),('Shortlist',self.shortlist,'Toggle shortlist mark (up to three).'),('Delete',self.delete_design,'Delete selected candidate after confirmation.'),('Export CSV',self.export_designs,'Export the comparison table and coordinates.')]: self.button(f,label,cmd,tip).pack(side='left',padx=2)
-        f=self.row(self.library); ttk.Label(f,text='Refine joint').pack(side='left'); self.refine_combo=ttk.Combobox(f,textvariable=self.selected_joint,values=JOINTS[self.mode.get()],width=4,state='readonly'); self.refine_combo.pack(side='left',padx=2); self.refine_combo.bind('<<ComboboxSelected>>',lambda _:self.fill_joint()); ttk.Label(f,text='Step mm').pack(side='left'); ttk.Entry(f,textvariable=self.refine_step,width=6).pack(side='left',padx=3); self.button(f,'Try 8 neighbours',self.refine,'Test eight offsets around the selected joint. Optionally project each trial onto the nearest assigned TAB/BAB curve.').pack(side='left')
+        f=self.row(self.library); ttk.Label(f,text='Refine joint').pack(side='left'); self.refine_combo=ttk.Combobox(f,textvariable=self.selected_joint,values=JOINTS[self.mode.get()],width=4,state='readonly'); self.refine_combo.pack(side='left',padx=2); self.refine_combo.bind('<<ComboboxSelected>>',lambda _:self.fill_joint()); ttk.Label(f,text='Step mm').pack(side='left'); ttk.Entry(f,textvariable=self.refine_step,width=6).pack(side='left',padx=3); self.button(f,'Try 8 neighbours',self.refine,'Test eight offsets and reject any trial failing the entire sampled motion. Optionally snap each trial to TAB/BAB.').pack(side='left')
         self.note(self.library,'Refinement rejects every trial that intersects, violates any clearance, or cannot complete the entire configured input range in both directions. Set From=0 or To=0 for one-direction operation. The global minimum below also controls scan/live checks; pair rules can increase it.')
         f=self.row(self.library); ttk.Label(f,text='Minimum clearance [mm]').pack(side='left'); ttk.Entry(f,textvariable=self.threshold,width=8).pack(side='left',padx=4); self.button(f,'Specific pairs…',self.edit_pair_clearances,'Set a larger clearance for a link/object pair.').pack(side='left')
         self.check(self.library,'Snap optimized point to nearest TAB/BAB curve',self.snap_refine,lambda:None,'Project each trial coordinate onto the nearest point on assigned, non-deleted TAB or BAB polylines before evaluating it.').pack(anchor='w')
@@ -1228,7 +1238,7 @@ class App:
             results.append(dict(direction=direction,safe=safe,safe_input=safe_input,safe_reach=safe_reach,
                                 clear=safe_clear[0],clear_pair=safe_clear[1],
                                 quality=min(qualities) if qualities else None,first=first,
-                                reach=last,rot=last_rot,stopped=abs(last-end)>1e-6,hits=count))
+                                reach=last,rot=last_rot,stopped=not branch or abs(last-end)>1e-6,hits=count))
         # Closed pose appears in both branches; count it only once.
         if len(branches[0]) and len(branches[1]):
             total-=1
@@ -1268,6 +1278,7 @@ class App:
         except ValueError as e:self.status.set(str(e));self.collision_label.set(str(e));return None
     def jump_failure(self):
         if not self.scan_result:return self.status.set('Run collision scan first.')
+        if self.scan_result['settings']!=self.settings_safe():return self.status.set('Scan settings changed; run a fresh scan first.')
         failures=[b['first'] for b in self.scan_result['branches'] if b['first']]
         first=min(failures,key=lambda item:abs(item['angle'])) if failures else None
         if not first:return self.status.set('No sampled collision/clearance failure in either direction.')
@@ -1281,6 +1292,7 @@ class App:
         if b['first']:out.append('First restriction: '+', '.join(b['first']['groups'])+f" at input {b['first']['angle']:.1f}°. Inspect the named link/body pair, then reposition joints or revise link routing to increase separation.")
         if b['stopped']:out.append('Closure limit reached: adjust link length ratios or fixed pivot spacing; avoid toggles.')
         if b['quality'] is not None and b['quality']<30:out.append('Transmission angle below 30°: try different rocker/coupler geometry. 30° is a screening heuristic, not a requirement.')
+        if r.get('full_range_feasible') is False:out.append('Full requested range fails or is incomplete; refinement will not accept this geometry.')
         if b['safe']>=target:out.append('Target reached in sampled curve model. Check clearances, link packaging and 3D geometry before shortlisting.')
         else:out.append('Save this version, modify one or two pivots by a small increment, rescan and compare under the same settings.')
         if r['settings']['unassigned'] and any(self.assignment[k]=='Unassigned' for k in self.curves):out.append('Unassigned curves are included; classify duplicates before trusting collision results.')
@@ -1351,9 +1363,9 @@ class App:
         try:settings=self.settings()
         except ValueError:settings=None
         def rank(i):
-            d=self.designs[i]; b=d['metrics']['best']; return (d['signature']==sig and d['metrics']['settings']==settings,b['safe'],b['clear'] if b['clear'] is not None else -1,b['quality'] if b['quality'] is not None else -1)
+            d=self.designs[i]; b=d['metrics']['best']; return (d['signature']==sig and d['metrics']['settings']==settings,full_range_feasible(d['metrics']),b['safe'],b['clear'] if b['clear'] is not None else -1,b['quality'] if b['quality'] is not None else -1)
         for i in sorted(range(len(self.designs)),key=rank,reverse=True):
-            d=self.designs[i]; r=d['metrics']; b=r['best']; same=d['signature']==sig and r['settings']==settings; flag=('YES' if d.get('shortlist') else '')+(' *' if not same else ''); fmt=lambda v:'—' if v is None else f'{v:.1f}'
+            d=self.designs[i]; r=d['metrics']; b=r['best']; same=d['signature']==sig and r['settings']==settings; flag=('YES' if d.get('shortlist') else '')+(' *' if not same else '')+(' FAIL' if same and not full_range_feasible(r) else ''); fmt=lambda v:'—' if v is None else f'{v:.1f}'
             self.table.insert('','end',iid=str(i),values=(d['name'],d['mode'],fmt(b['safe']),fmt(b['clear']),fmt(b['quality']),r['hits'],flag,self.ratio_string(Mechanism(d['mode'],d['points']))))
     def chosen(self):
         s=self.table.selection(); return int(s[0]) if s else None
