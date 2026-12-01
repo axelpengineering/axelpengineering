@@ -1,135 +1,151 @@
 # TAB Hinge & Charge Stand — Concept Development
 
 **Blue Sky Solar Racing · Solar vehicle body integration · Started November 2026**  
-**Project phase: requirements, benchmarking and preliminary 2D mechanism synthesis.**  
-*No final mechanism, detailed CATIA hinge design, validated 3D kinematics, fabricated prototype or FEA results yet.*
+**Current software baseline: V32 · Project phase: preliminary 2D synthesis and packaging assessment**  
+*No final hinge, validated 3D mechanism, detailed production CATIA assembly, FEA result or fabricated prototype is claimed.*
 
 ## Problem and engineering context
 
-The **Top Aerobody (TAB)** carries the vehicle's solar array and must open relative to the **Bottom Aerobody (BAB)** to orient the solar cells for charging and permit access. This is not simply a hinge selection problem: the TAB is a large, comparatively flexible structure that must remain supported and controlled throughout movement.
+The **Top Aerobody (TAB)** carries the vehicle's solar array and must open relative to the **Bottom Aerobody (BAB)** to orient the solar cells for charging and permit access. This is not simply a hinge-selection problem: the TAB is a large, comparatively flexible structure that must remain supported and controlled throughout movement.
 
 The proposed hinge and charge-stand system must balance:
 
 - **Motion and packaging:** Open and close without contacting the BAB, roll cage, rear fin, solar array or other structures. The TAB and BAB begin in contact at their intended closed interface.
 - **Structural behaviour:** Resist unintended TAB bending, twisting and lateral motion. Avoid concentrating loads in composite mounting areas or hardpoints close to an edge.
-- **Ergonomics:** Reduce the lifting effort, personnel and time needed, particularly where hinge leverage or moments are unfavorable at small opening angles.
+- **Ergonomics:** Reduce lifting effort, personnel and setup time, particularly where hinge leverage or moments are unfavourable at small opening angles.
 - **Solar performance:** Choose a TAB/BAB split line compatible with solar coverage, stiffness, aerodynamics and an achievable opening path.
 - **Maintenance:** Keep fasteners, hardpoints and charge supports accessible during installation and servicing.
 
-## Current contribution — early-phase engineering definition
+## Current project contribution
 
-The work so far consists of **consolidating and drafting functions, objectives and constraints**, beginning competitor/previous-generation **benchmarking**, and mapping interfaces that will influence later concept generation. The draft requirements were prepared for team-lead review; they should not be treated as an approved final specification.
+The work combines early functional-requirement development, previous-generation and competitor benchmarking, interface definition, and a custom mechanism-synthesis tool. The draft requirements are working design inputs for team review, not an approved final specification.
 
 ### Representative functional requirements
 
 | Topic | Working requirement / investigation |
 | --- | --- |
-| Controlled opening | Enable controlled TAB opening and closing, while constraining unintended degrees of freedom |
-| Charging positions | Reach **90°** and support adjustments from **30° to 90°** in increments of **3° or finer** (existing team requirement) |
-| Clearance | Ensure no interference through the prescribed motion range, particularly with the roll cage, rear fin and BAB |
-| TAB/BAB split | Establish a split line that balances array effectiveness, aerobody manufacturability, stiffness and hinge clearance |
-| Hinge arrangement | Evaluate the number, locations and spacing of hinges; two-hinge solutions are a reference, not yet a selected design |
-| Charge stands | Investigate tool-free length adjustment, stationary load capacity and access for charging operations |
+| Controlled opening | Enable controlled TAB opening and closing while constraining unintended degrees of freedom |
+| Charging positions | Reach **90°** and support adjustments from **30° to 90°** in increments of **3° or finer** (existing team target) |
+| Clearance | Avoid interference through the prescribed motion range, particularly with the BAB, roll cage, rear fin and internal structure |
+| TAB/BAB split | Balance solar coverage, aerobody manufacturability, stiffness and hinge clearance |
+| Hinge arrangement | Evaluate hinge count, location and spacing; two hinges remain a reference, not a selected design |
+| Charge stands | Investigate tool-free length adjustment, stationary load capacity and charging access |
 | TAB removal | Preserve the team target of removal by **six or fewer people in under five minutes**, using standard tools |
 
-These are **design inputs**, not demonstrated test outcomes. Some requirements (especially single-stand loading and tool-free adjustment) still require team confirmation.
+These are design inputs, not demonstrated test outcomes. Single-stand loading, tool-free adjustment and other team-level requirements still require confirmation.
 
-### Preliminary benchmarking questions
+### Preliminary benchmarking
 
-Early research is comparing previous Blue Sky Solar and other teams' systems by TAB/BAB split-line reasoning, hinge mechanism family (e.g., four-bar versus six-bar), number and layout of supports, clearance path, charge-stand adjustment, and ease of assembly.
+Benchmarking considers previous Blue Sky Solar and other teams' systems: TAB/BAB split-line reasoning, mechanism family (four-bar versus six-bar), support count and layout, clearance path, charge-stand adjustment, and assembly/service access. A previous-generation four-bar example motivates evaluating kinematics, stiffness and solar coverage together; it is not a decision to reuse that geometry.
 
-A previous-generation example used a four-bar mechanism. Research notes suggest its split line was determined primarily by composite manufacturing draft analysis, which motivates considering kinematics, stiffness and solar coverage more explicitly for the next-generation system. This is a **benchmarking observation**, not a decision to reuse that geometry.
+## TAB Hinge synthesis software — V32
 
-## Preliminary mechanism synthesis software
+A Python desktop application imports cross-sectional curves exported from CATIA as CSV and screens candidate hinge mechanisms before detailed CAD design.
 
-A Python-based interactive mechanism viewer was developed to investigate candidate TAB motion paths before detailed CAD design. The tool uses cross-sectional curves exported from CATIA through DXF/CSV and supports:
+**Current files**
 
-- Interactive four-bar, Watt I, Watt II and Stephenson III linkage configurations, joint placement and motion preview.
-- Curve classification, geometry cleanup, optional snapping and closed-position mounting regions.
-- Sampled 2D clearance and interference checks, trajectory visualization and candidate comparison.
-- Local pivot refinement, link-length ratios and ideal quasi-static input torque screening.
-- V10: reusable geometry presets, candidate-specific geometry snapshots, motion recording and output-file management.
-- V11: concealed-hinge Watt I topology with two moving ternary links, a moving TAB carrier, seven editable revolute joints, and a normalized example. Both loop closures are checked at every sampled pose.
-- V12: global joint/link label toggle; distinct square ground-pivot, triangular TAB-attachment and circular moving-joint markers; optional optimizer projection onto the nearest assigned TAB/BAB curve.
-- V13: sampled pairwise collision and clearance checks for every moving linkage bar against the moving TAB, BAB, roll cage, internal structure and included unassigned curves, plus link-to-link checks outside shared pin zones. Adds link/obstacle half-width envelopes, configurable joint relief zones, filled closed TAB/BAB contours, and per-pair minimum-clearance reporting.
-- V14: topology-aware rigid-body grouping for ternary links, explicit per-topology out-of-plane crossing allowances (conservative default: none), named allowed/excluded mounting-boundary presets, and automatic saving of boundary changes. Separate link/body interference remains enabled even for permitted link pairs.
-- V15: topology-specific editable depth-plane assignments for every physical link, including the TAB carrier, and all body/obstacle groups; multiple named planes or ALL; default layer layouts and a conservative all-links-same-plane preset. Adds a separate Chassis group, shared plot label/drag toolbar, and full boundary editing and named presets in both Geometry and Mechanism.
-- V16: strict full-range sampled refinement; rejects any candidate with a collision, clearance violation, or premature closure limit anywhere in the requested input interval. Uses at most 0.5° sampling, retains existing geometry if no feasible improvement, adds a global clearance floor and higher pair-specific rules, and puts drive/scan controls, quick edits, trajectory toggles and live diagnostics beneath the plot.
-- V17: responsive plot-first layout with pinned drive, path and visibility controls; smaller initial figure, wrapping quick-action rows, scrollable side tabs and a compact candidate table. Manual axes and detailed scan-range settings open separate small windows. V16 collision and optimization rules are unchanged.
-- V18: TAB rotation is the prescribed driving coordinate for the slider, motion scans, refinement and trajectories. The inverse solver traces connected monotonic TAB branches and solves the internal AB angle by bracketing. Red X markers denote physical intersections and orange X markers denote insufficient clearance.
+- [V32 application source](./TAB_Hinge_Viewer_V32.py)
+- [V32 regression tests](./test_TAB_Hinge_V32.py)
+- [V32 release notes and setup](./README_V32.md)
+- [Python dependencies](./requirements.txt)
+- [Windows launcher](./Run_TAB_Hinge_V32.bat)
+- [V31 source baseline](./TAB_Hinge_Viewer_V31.py) · [V31 regression tests](./test_TAB_Hinge_V31.py)
+- [V18 historical source snapshot](./TAB_Hinge_Viewer_V18.py)
 
-[View the V18 Python source](TAB_Hinge_Viewer_V18.py) · [Previous V17 source](TAB_Hinge_Viewer_V17.py) · [V16 source](TAB_Hinge_Viewer_V16.py)
+### V32 changes
 
-The viewer is a preliminary design aid; it does not demonstrate a validated hinge. Collision checks are sampled in 2D and depend on the accuracy of the imported curves and user-entered half-widths. Enter half the physical link and obstacle thicknesses where CAD curves represent member centre-lines; use the joint relief radius only for intentional pin/hardpoint regions. Closed TAB/BAB contours are treated as filled projected obstacles, while roll-cage and other structure curves remain members. Abstract ground-reference edges are excluded. The TAB carrier is checked against obstacles and other links, but not against its own attached TAB. Plane-separated pairs are omitted on the assumption of adequate physical depth separation; planes are discrete occupancy labels, not measured 3D dimensions. The handle-force model is not a direct human lifting-force calculation. Vehicle geometry, project presets and candidate data are not included with the source.
+1. **Initial upward-opening feasibility.** The application measures the TAB geometry centroid's vertical movement over the first **0.5°** in both signed TAB-rotation directions, using calibrated vehicle Z (positive upward). When a mechanism is installed, V32 selects the sign that initially raises the TAB. The optimizer makes the same choice for each candidate and rejects mechanisms without an upward initial branch. This is an initial-direction requirement; the TAB is not required to keep moving upward throughout the complete deployment.
+2. **Stronger compact-link objective.** The default weight on total moving-link centreline length increases from **5 to 15**. With identical member material and cross-section, shorter total link length is a useful mass proxy.
+3. **Optional link-mass estimate.** Requirements → Mounting accepts a uniform member linear mass in kg/m. If supplied, the viewer estimates moving-link mass as total centreline length in metres multiplied by that value. It does not infer material, section dimensions or the mass of pins, brackets or fasteners.
+4. **Anchored mechanism scaling.** Mechanism → Scale mechanism scales moving-joint offsets about the centroid of the fixed pivots while leaving fixed mounting pivots unchanged. This is a packaging scale, not a strict uniform scaling of the complete linkage including its ground link. The candidate is checked for constructibility and initial upward motion; run a fresh collision scan after applying it.
+5. **Separate V32 project files.** On first launch, V32 creates V32 state/settings files and copies available V31 project data into the new versioned files. V31 files are not overwritten. Migrated candidate metrics are marked stale and require rescanning.
 
-### Four-bar motion demonstration
+### Cumulative application capabilities
 
-[Watch the 17-second TAB hinge simulation (MP4)](TAB_Hinge_Demo.mp4)
+- **Mechanism families:** Four-bar, Watt I, Watt II and Stephenson III topologies, with editable revolute-joint coordinates, example mechanisms, assembly-branch handling and TAB-driven inverse kinematics.
+- **TAB-driven motion:** Signed TAB rotation relative to the closed pose is the driving coordinate for the slider, playback, trajectories, scans and refinement. The solver follows the closed-connected branch rather than jumping between assembly branches.
+- **Geometry management:** Import and classify section curves; show/hide, delete, undo and restore curves; save named geometry presets; retain candidate-specific geometry snapshots; and persist joint, boundary and display settings.
+- **Mounting constraints:** Define the vehicle interior, TAB attachment band, canopy mounting deck, allowed/excluded closed-position regions and motion-region exclusions. Apply minimum joint spacing and minimum/maximum link lengths.
+- **Physical link model:** Group ternary members as rigid bodies and assign links and obstacles to named depth planes. Plane assignments are discrete packaging assumptions, not measured 3D locations.
+- **Clearance and collision checks:** Use finite link/obstacle-width envelopes, local pin-footprint handling, surface-to-surface gaps, explicit closed-seam allowance, ground-support exemptions, and sampled link/TAB/body interference checks. Hidden components remain included in the analysis.
+- **Clearance rules:** The default global surface clearance is **25.4 mm**. A pair-specific value is an absolute override and may be lower, higher or zero; zero still rejects physical overlap. Joint-centre spacing is a separate rule. Roll-cage grace is handled separately from the global clearance.
+- **Ribs and stiffeners:** Add multiple polygonal or profile-based mounting-rib envelopes, enable/disable them independently, and check TAB clearance against active ribs.
+- **Vehicle and service objectives:** Use calibrated vehicle Y–Z coordinates, editable suspension references, hinge-side mirroring, 90° UCA-edge accessibility, local TAB/BAB service gap, seam extraction, swept-envelope area and TAB elevation relative to the BAB rim.
+- **Analysis and candidate library:** Run live pose checks and full-range scans, inspect first failures and contact locations, view trajectories and transmission angles, save/shortlist candidates, compare metrics and export candidate data to CSV.
+- **Optimization:** Use differential evolution followed by local refinement, with topology selection, coordinate locks, evaluation budget, seed, pause/cancel and candidate rescanning. An eight-neighbour refinement checks the full configured sampled motion range. A tolerance study perturbs joint coordinates and reports sampled robustness.
+- **Recording and diagnostics:** Record motion to GIF and pose CSV/JSON, optionally convert to MP4 with FFmpeg, measure distances in the plot, and export a diagnostic ZIP containing the current geometry/state and analysis data.
 
-This screen recording illustrates preliminary four-bar motion-path exploration in the interactive viewer. It is a concept-stage demonstration, not a validated collision-free or production-ready mechanism. The portfolio copy is compressed for convenient playback.
+The default weighted objective includes UCA accessibility, local service gap, clearance, transmission-angle quality, seam extraction, swept-envelope area, compact-link length/mass proxy and TAB elevation. Weights are normalized; the link-length/mass-proxy weight is 15 in V32. The optimizer returns best-found candidates, not a guaranteed global optimum.
+
+### Coordinate and geometry setup
+
+The viewer expects a local TAB_Hinge_Section.csv beside the Python source, with columns CurveID,X,Y. **The vehicle-specific CSV is intentionally not committed to this public repository.** Export the appropriate section from CATIA and keep the project geometry and saved local state in a separate working folder.
+
+V32 currently uses a **provisional 2× drawing scale** and a **77 mm BAB ground-clearance offset**. Verify the scale against a known CATIA dimension and confirm the vehicle-coordinate origin and axis signs before relying on dimensional or accessibility results. The default coordinate convention is vehicle Y lateral and vehicle Z vertical, with positive Z upward.
 
 ### Running the viewer
 
-Place the Python file alongside `TAB_Hinge_Section.csv` with columns `CurveID,X,Y`. Install dependencies with:
+Use Python 3.10 or later; Python 3.13 is the tested development target. On Windows, install the dependencies and launch:
 
-```powershell
-python -m pip install numpy pandas matplotlib shapely pillow
-python TAB_Hinge_Viewer_V18.py
-```
+~~~powershell
+py -3.13 -m pip install -r requirements.txt
+py -3.13 TAB_Hinge_Viewer_V32.py
+~~~
 
-In Geometry or Mechanism → Named mounting boundaries, save/load the allowed and excluded polygons independently of the linkage. Use Configure collision planes to assign names (e.g. P1, P2) to each rigid body or ALL for every plane. Defaults: four-bar AB=P1, CD=P2, BC=P3; Watt I AB/DCF/EG=P1, BCE/FG=P2; Watt II AB/DCE/FG=P1, BC/EF=P2; Stephenson III AB/CD/EF=P1, BCE/FG=P2. All obstacle groups default to ALL. These are proposed packaging assumptions, not 3D validation. The all-links-same-plane preset provides conservative projected screening. V14 crossing exemptions do not migrate to the plane model; rescan older candidates. The Files / Recording tab displays actual output locations. Saved JSON files and CSV comparison exports remain local; recording output is stored in `TAB_Hinge_Recordings`. Optional MP4 conversion requires FFmpeg on PATH.
+Alternatively, double-click Run_TAB_Hinge_V32.bat. Keep TAB_Hinge_Section.csv in the same folder as the application. Tkinter is included with the standard Windows Python installer. FFmpeg is optional and is only required for MP4 conversion.
+
+Run the regression suite from the application folder:
+
+~~~powershell
+py -3.13 -m unittest -v test_TAB_Hinge_V32.py
+~~~
+
+The 23-test suite uses synthetic geometry fixtures and does not require the vehicle CSV. It covers clearance semantics, V30/V31 migration, V32 migration, anchored scaling, upward-direction selection and optimizer feasibility. The development environment passed all 23 tests; GUI startup was also smoke-tested in a virtual display. Windows validation on the target machine remains outstanding.
+
+### Local project files and data
+
+The application creates versioned local files for geometry assignments, deleted curves, mechanisms, candidates, geometry/boundary presets, label layout and V32 requirements. It can also create:
+
+- TAB_Hinge_Design_Comparison_V32.csv when the comparison export is requested.
+- TAB_Hinge_Recordings/ for GIF, CSV, JSON and optional MP4 recordings.
+- TAB_Hinge_Diagnostics/ for diagnostic ZIP exports.
+- TAB_Hinge_V32_Errors.log for refinement/callback errors.
+
+These files are stored beside the application/section CSV, not in the VS Code working directory. The project .gitignore excludes the vehicle CSV and generated local state/output files. Diagnostic ZIPs contain geometry and joint/state information; inspect them before sharing. Nothing is automatically uploaded.
+
+### Motion demonstration
+
+[Watch the 17-second TAB hinge simulation (MP4)](./TAB_Hinge_Demo.mp4)
+
+This screen recording illustrates preliminary four-bar motion-path exploration. It is a concept-stage demonstration, not a validated collision-free or production-ready mechanism.
+
+### Model assumptions and limitations
+
+- The application is a **planar, sampled 2D kinematic screening tool**. It is not a 3D mechanism solver, continuous collision detector or substitute for final CATIA interference checks.
+- Collision results depend on the imported section geometry, assigned member/obstacle widths, pin footprints, plane assignments and scan resolution. A coarse scan can miss a short-lived contact between samples.
+- Depth planes are discrete occupancy labels. Treating two bodies as plane-separated assumes adequate real out-of-plane separation; the software does not establish that separation.
+- The 2× drawing scale and 77 mm vertical offset are provisional until verified against CAD.
+- UCA accessibility and local service gap are geometric proxies, not validated hand/tool access envelopes. TAB elevation is a geometric shading proxy, not a solar-irradiance or electrical-output calculation.
+- The optional mass estimate assumes one uniform kg/m value for all moving links. It excludes non-link hardware and does not replace a mass-properties model.
+- The compact-link objective is a heuristic preference, not a strength, stiffness, buckling or fatigue constraint. The global optimizer is best-found, not a proof of a global optimum; the Pareto flag is limited and is not an NSGA-II optimizer.
+- Effort/torque estimates are idealized quasi-static screening. The equivalent handle-force estimate is not a direct human lifting-force calculation at the actual TAB lifting point.
+- No longitudinal stiffness, composite hardpoint stress, modal/natural-frequency analysis, structural FEA, physical prototype testing or final validation is represented here.
 
 ## Future development log
 
-| Stage | Status | Evidence to add here |
+| Stage | Status | Evidence to add |
 | --- | --- | --- |
-| Requirements and preliminary benchmarking | **In progress** | Finalized FOCs, comparison matrix and team feedback |
+| Requirements and preliminary benchmarking | **In progress** | Approved FOCs, comparison matrix and team feedback |
 | Concept generation and down-selection | **In progress** | Mechanism alternatives and decision matrix |
-| Kinematics / packaging | **Preliminary 2D screening in progress** | Detailed CATIA motion studies and clearance validation |
-| Structural analysis | Planned | Load paths, fastener and composite hardpoint assessment, ANSYS FEA |
-| Prototyping | Planned | Mechanism and charging-stand prototypes, testing observations |
+| Kinematics / packaging | **Preliminary 2D screening in progress** | Detailed CATIA motion studies and 3D clearance validation |
+| Structural analysis | Planned | Load paths, fasteners, composite hardpoints and FEA |
+| Prototyping | Planned | Mechanism and charge-stand prototypes, measured test results |
 | Integration and validation | Planned | Installation, motion testing, measured opening effort and design review |
-
-### Planned design artefacts
-
-As development progresses, this page can include **concept sketches**, **TAB/BAB split-line alternatives**, **kinematic diagrams**, **CATIA assemblies**, **FEA results**, **physical prototypes** and **final validation metrics**. None are presented as finished today.
 
 ## Engineering focus
 
-**Mechanism conceptualization · Functional requirements · Benchmarking · Kinematics planning · Composites interfaces · Design for Assembly · Structural load-path thinking · Cross-team integration**
+**Mechanism conceptualization · Functional requirements · Benchmarking · Kinematics · CAD integration · Design for Assembly · Composite interfaces · Structural load-path thinking · Cross-team integration**
 
-*This is an ongoing collaborative student design-team project; individual contributions include requirements, early research and preliminary mechanism-synthesis software rather than claiming a completed hinge.*
+*This is an ongoing collaborative student design-team project. The current contribution includes requirements development, early research and preliminary mechanism-synthesis software—not a completed hinge.*
 
 [← Back to main engineering portfolio](../../README.md)
-
-### V16 refinement and clearance workflow
-
-- Set the input scan range beneath the plot. For one-direction deployment, set one endpoint to zero. Both nonzero directions are required if both endpoints are nonzero. The input drive slider limits are independent of this scan interval.
-- Set the global clearance floor and optional pair-specific minimums using Clearances… or Designs → Specific pairs. The effective requirement is the maximum of the floor and pair rule; physical intersections fail even at zero clearance. Rules persist per topology and with saved candidates. Only eligible pairs in shared planes are tested, with the existing intentional connection/seam exclusions.
-- Refine selected evaluates each of eight neighbouring joint positions at no more than 0.5° input spacing. The accepted candidate must reach both requested endpoints without sampled interference or premature closure. If no feasible improvement exists, the current geometry stays unchanged. A successful refinement adopts the finer scan step. Results are sampled 2D/plane screening, not continuous or 3D clearance guarantees. Rescan older candidates under the V16 settings.
-- The global plot panel includes drive mode, slider, reset, limits, safe range, scan range, coordinate editing, refinement, first failure, live checks, visibility and trajectory toggles. Manual translation/rotation sliders appear only in Manual mode.
-
-### V17 compact layout
-
-The graph shrinks when the window is resized; drive, joint editing, quick scans, body visibility, and path toggles remain in the shared footer. Drag the divider between the plot and settings to resize the panels. Manual… opens manual motion sliders; Scan range opens detailed scan settings. All side tabs have horizontal and vertical scrolling. V16 project and candidate files remain migration sources; the V16 collision model identifier is retained because the physics and evaluation settings have not changed.
-
-### V18 TAB-driven kinematics
-
-- All new drive/scan angles are signed TAB rotation relative to closed (0 degrees). Choose the intended signed opening direction, e.g. 0 to 90 degrees, or -90 to 0 degrees. Limits → Reachable range sets slider limits to the sampled kinematic interval, not collision-safe limits.
-- The internal AB solver remains the forward closure solver; its inverse follows a monotonic branch connected to the closed configuration. Where multiple branches produce the same signed rotation, the greatest sampled reachable range is selected. Internal branch sampling uses 0.25 degree AB increments, and inverse angle solutions use bracketed refinement. Flat TAB-angle mechanisms (e.g. pure-translation parallelograms) cannot be driven by TAB rotation alone. The sampled branch/clearance model is not a continuous or 3D guarantee.
-- Red crosses mark actual intersections; orange crosses mark clearance-only violations. Small red crosses show failing sampled configurations along the B trajectory when enabled.
-- Prior project geometry, candidate definitions, plane/clearance settings, and named presets remain loadable. Prior AB-based scan intervals and drive limits are reset rather than reinterpreted; previous metrics are stale and require rescanning. Recordings include requested TAB angle and internal AB angle. Effort plots use TAB angle on the horizontal axis but torque and equivalent handle force remain referenced to AB, not the actual TAB lifting point.
-
-
-## Latest simulation software release — V32
-
-The versioned Python viewer is now maintained alongside this project page.
-
-V32 adds an initial-upward-opening feasibility check, a stronger compact-link objective, optional estimated link-mass reporting from a supplied linear mass, and an anchored mechanism-scaling control. The V31 source and regression tests are retained as a baseline.
-
-- [V32 source code](./TAB_Hinge_Viewer_V32.py)
-- [V32 regression tests](./test_TAB_Hinge_V32.py)
-- [V32 setup and release notes](./README_V32.md)
-- [Windows launcher](./Run_TAB_Hinge_V32.bat)
-
-The development regression suite passed 23 tests. Vehicle geometry CSVs and local project-state files are intentionally kept out of this public repository; they remain user-managed local project data.
