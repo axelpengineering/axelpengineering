@@ -161,3 +161,12 @@ V32.1 fixes candidate-loading failures caused by partial or legacy requirement s
 - [Windows launcher](./Run_TAB_Hinge_V32_1.bat)
 
 Verification: 28 regression tests passed in the development environment. The supplied diagnostic archive was a V24 snapshot and did not contain the specific “Alex 4 Bar” candidate record, so that exact record could not be replayed.
+
+
+## V32.2 — Candidate loading repair
+
+- [Application](./TAB_Hinge_Viewer_V32_2.py)
+- [Regression tests](./test_TAB_Hinge_V32_2.py)
+- [Installation notes](./README_V32_2.txt)
+
+Corrects incomplete placement-validator settings during candidate loading. Restores the saved geometry, coordinate settings and closed-contact allowances, and saves after synchronizing motion settings. All 31 regression tests passed; five actual saved candidates loaded successfully during a GUI replay, including a save/restart check. The project data used for validation remains private. Windows-specific V32.2 validation is pending.
