@@ -170,3 +170,14 @@ Verification: 28 regression tests passed in the development environment. The sup
 - [Installation notes](./README_V32_2.txt)
 
 Corrects incomplete placement-validator settings during candidate loading. Restores the saved geometry, coordinate settings and closed-contact allowances, and saves after synchronizing motion settings. All 31 regression tests passed; five actual saved candidates loaded successfully during a GUI replay, including a save/restart check. The project data used for validation remains private. Windows-specific V32.2 validation is pending.
+
+## Simulation release V32.3 — proportional scaling
+
+All mechanism joints, including grounded pivots, scale uniformly. The scale tool preserves link-length ratios and angular kinematics, and offers a placement-aware best-fit centre to reduce the full-size TAB's sampled path displacement. The ground-pivot-centroid option remains available. Scaling requires fresh collision and clearance validation.
+
+- [Application](./TAB_Hinge_Viewer_V32_3.py)
+- [Regression tests](./test_TAB_Hinge_V32_3.py)
+- [Release notes and setup](./README_V32_3.txt)
+- [Windows launcher](./Run_TAB_Hinge_V32_3.bat)
+
+Verification: 35 regression tests passed; saved-candidate scaling and save/reopen were exercised in a development GUI replay. Windows validation remains outstanding. Private geometry and candidate data are not published.
