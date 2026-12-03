@@ -190,3 +190,14 @@ Verification: 35 regression tests passed; saved-candidate scaling and save/reope
 - [Windows launcher](./Run_TAB_Hinge_V32_5.bat)
 
 Keep the V32.3 and V32.4 application modules in the same directory. Existing V32 project saves remain compatible. V32.5 adds session undo/redo, a full-range sampled TAB opening-path constraint relative to the BAB upper envelope and closed seam heights, and adaptive compact refinement with coordinate locks and fine collision verification. Older candidate metrics require revalidation. All 86 regression tests passed in the development environment; GUI replay verified undo/redo and save/reopen. Windows testing and continuous 3D collision verification remain outstanding. No private project data is included.
+
+## V32.6–V32.7 — Rigid link routing and optimizer workflow
+
+V32.6 adds adjustable TAB/BAB lift-off grace (clearance only), custom rigid routed two-pivot links, material-length limits and detailed compact-search recommendations. V32.7 adds angular joint relocation, hard numerical goal constraints, batch candidate rescanning, a permanently visible Optimize tab, rough/refine/fine-polish controls, and permissive seed placement while retaining mounting checks during scans and optimization.
+
+- [V32.7 application](./TAB_Hinge_Viewer_V32_7.py)
+- [V32.7 instructions](./README_V32_7.txt)
+- [V32.7 tests](./test_TAB_Hinge_V32_7.py)
+- [Windows launcher](./Run_TAB_Hinge_V32_7.bat)
+
+Install all application modules V32.3 through V32.7 together. The viewer continues to use the V32 local state files. Development verification: 122 regression tests passed, and a six-record GUI batch scan (five saved candidates plus an intentionally incomplete record) completed without scan errors. Windows validation remains outstanding. No vehicle geometry or private candidate data is published.
