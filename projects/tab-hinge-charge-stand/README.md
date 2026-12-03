@@ -181,3 +181,12 @@ All mechanism joints, including grounded pivots, scale uniformly. The scale tool
 - [Windows launcher](./Run_TAB_Hinge_V32_3.bat)
 
 Verification: 35 regression tests passed; saved-candidate scaling and save/reopen were exercised in a development GUI replay. Windows validation remains outstanding. Private geometry and candidate data are not published.
+
+## Simulation release V32.5 — undo and opening-path optimization
+
+- [Application](./TAB_Hinge_Viewer_V32_5.py)
+- [Regression tests](./test_TAB_Hinge_V32_5.py)
+- [Release notes and setup](./README_V32_5.txt)
+- [Windows launcher](./Run_TAB_Hinge_V32_5.bat)
+
+Keep the V32.3 and V32.4 application modules in the same directory. Existing V32 project saves remain compatible. V32.5 adds session undo/redo, a full-range sampled TAB opening-path constraint relative to the BAB upper envelope and closed seam heights, and adaptive compact refinement with coordinate locks and fine collision verification. Older candidate metrics require revalidation. All 86 regression tests passed in the development environment; GUI replay verified undo/redo and save/reopen. Windows testing and continuous 3D collision verification remain outstanding. No private project data is included.
