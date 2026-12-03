@@ -1,0 +1,9 @@
+TAB Hinge V32.8 — project selection and kinematic lock-out diagnostics
+
+Extract the complete ZIP. All runtime modules are included. No vehicle CSV or saved project files are included. Run TAB_Hinge_Viewer_V32_8.py or Run_TAB_Hinge_V32_8.bat. If the geometry is not found alongside the script, the application offers the parent project folder if available, otherwise asks you to select the existing project folder containing TAB_Hinge_Section.csv. The chosen folder owns all saves; nothing is copied or moved. You can also use --project PATH. Keep existing saves backed up.
+
+Check / Optimize > Change point / lock-out angle reports the sampled last reachable TAB angle in both directions independent of collision constraints. It uses the existing closed-connected inverse branch solver (0.25-degree input samples), stops on closure limits or TAB reversal, and does not jump assembly branches. It is a conservative estimate, not an exact singular-angle solver. A branch reaching 180 degrees is reported as reaching the solver horizon rather than proving a lock-out there.
+
+Optimize > Goals / constraints > Minimum kinematic reach (lock-out): optional hard constraint (0–180 degrees), default proposed limit 100 degrees. For 95-degree required opening, this gives a 5-degree reserve. Both requested directions must meet the limit if both are enabled. The value is distinct from safe opening and minimum transmission angle. The point-angle editing feature is now named Rotate joint about pivot.
+
+Use Scan everything to recompute old candidate metrics. Older scans lack the new field. Existing V32 save names are retained. 132 regression tests passed across isolated version test runs, including 10 new tests. Linux GUI smoke test used a temporary copy of the saved project; Windows GUI testing is outstanding.
