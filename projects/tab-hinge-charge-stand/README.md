@@ -201,3 +201,14 @@ V32.6 adds adjustable TAB/BAB lift-off grace (clearance only), custom rigid rout
 - [Windows launcher](./Run_TAB_Hinge_V32_7.bat)
 
 Install all application modules V32.3 through V32.7 together. The viewer continues to use the V32 local state files. Development verification: 122 regression tests passed, and a six-record GUI batch scan (five saved candidates plus an intentionally incomplete record) completed without scan errors. Windows validation remains outstanding. No vehicle geometry or private candidate data is published.
+
+## V32.8 — Project folder recovery and kinematic lock-out diagnostics
+
+- [V32.8 application](./TAB_Hinge_Viewer_V32_8.py)
+- [Release notes and installation instructions](./README_V32_8.txt)
+- [Regression tests](./test_TAB_Hinge_V32_8.py)
+- [Windows launcher](./Run_TAB_Hinge_V32_8.bat)
+
+Keep all application modules V32.3 through V32.8 together. If the geometry CSV is missing, the application offers to open the parent project folder or lets the user select the existing project folder. The Check and Optimize tabs report conservative sampled TAB-driven kinematic reach in both directions, separately from collision-limited opening. An optional minimum kinematic reach constraint and target angular reserve are available. The pivot editor is renamed Rotate joint about pivot. The existing V32 saves remain compatible; rescan candidates for updated metrics.
+
+Development verification: 132 regression tests passed across isolated version runs; Windows-specific GUI validation remains outstanding. The sampled reach is not an exact singularity calculation or proof of mechanical locking under load. No private vehicle geometry, saved designs, or diagnostic archives are included.
