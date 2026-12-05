@@ -1,0 +1,13 @@
+# TAB Hinge V32.13 standalone (development)
+
+Install Python 3.13 with Tkinter and dependencies (`py -3.13 -m pip install -r requirements.txt`). Run Run_TAB_Hinge.bat or `py -3.13 TAB_Hinge_Viewer_V32_13_Standalone.py`; select your existing project containing TAB_Hinge_Section.csv.
+
+## Evaluation changes
+Setup > Clearance / grace > Initial upward lip check: default 5 degrees, adjustable 0.5–20 degrees. This limits the projected BAB envelope/seam dip check to the initial movement only. It measures new descent relative to any existing negative closed projection; real contact checks are unchanged. The review uses the intended opening direction.
+
+Library > Evaluate candidates > Rescan all. Operating assessment is separate from strict scan/optimizer diagnostic. Actual early contact or initial lift issues are flagged; late physical contact limits usable opening to the last sampled contact-free pose. Non-contact clearance shortfalls are graded rather than stopping comparison travel; below-90 opening earns partial points. Clearance, force, transmission, swept hull and other review metrics use raw usable travel; UCA/elevation/service gap measured at min(90 deg, usable opening), reported in Service pose deg. Exceptions recompute provisional adjusted metrics without changing raw collision detection. Old stored results require a fresh comparison scan. Strict optimizer constraints and original FAIL diagnostics remain, except the dip check is now restricted to initial lift-off. No continuous clearance guarantee is implied by sampled motion.
+
+## Forces, criteria and export
+Select one or more candidates and click Compare force graphs; default top five if no selection. Solid curves lie within raw contact-free travel; dashed curves are outside it. Force is quasi-static along the hand path per hinge, not vertical force or a structural load check. Criteria explained and the ? buttons show scoring definitions and targets. Export best candidates creates a timestamped folder with comparison.csv, scoring_settings.json, score_comparison.png, force_transmission_comparison.png, force_curves.csv, opening/closing GIFs and README.txt. GIFs use raw sampled travel, not adjusted exceptions; any initial lift issue is labelled. Zero-travel or invalid-geometry animations are skipped with reasons. GIF generation may take time and runs in the desktop application.
+
+Existing settings and exceptions are retained. Rescan after changing the lift window or mass/CG. Run `py -3.13 -m unittest -v test_candidate_review test_visual_load test_bulk_preview test_operating_review`. Full Python execution and GUI/regression validation are outstanding; this is a development release. No private vehicle geometry included.
