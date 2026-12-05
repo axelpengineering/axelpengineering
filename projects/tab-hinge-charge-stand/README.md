@@ -238,3 +238,11 @@ Weighted candidate evaluation, comparison-only exceptions, common or saved setup
 - [Installation and usage](./releases/TAB_Hinge_V32_11_Standalone/README.md)
 
 Grey comparison-ignored collision markers and labels, shared Setup mass/CG/hinge count for graphs and candidate scoring, optional moving CG marker. Technical failure checks remain unchanged. Existing V32.10 comparison settings are reused. GUI and full regression validation pending.
+
+
+## V32.12 bulk failure review and visual preview (development)
+
+- [Standalone release folder](./releases/TAB_Hinge_V32_12_Standalone/)
+- [Viewer](./releases/TAB_Hinge_V32_12_Standalone/TAB_Hinge_Viewer_V32_12_Standalone.py)
+
+Ignore all eligible failures in the selected candidate, separate global exception actions, multi-select, and automatic collision-pose preview including common-setup snapshots. GUI/regression validation pending.
