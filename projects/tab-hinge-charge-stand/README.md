@@ -229,3 +229,12 @@ Every new release should be independently runnable: a single viewer source file 
 - [Instructions](./releases/TAB_Hinge_V32_10_Standalone/README.md)
 
 Weighted candidate evaluation, comparison-only exceptions, common or saved setup scans, and closed-state grace in Setup. V32.9 force graphs and Share retained. GUI and regression validation pending.
+
+
+## V32.11 review visualization and project load inputs (development)
+
+- [Independent standalone release folder](./releases/TAB_Hinge_V32_11_Standalone/)
+- [Standalone Python viewer](./releases/TAB_Hinge_V32_11_Standalone/TAB_Hinge_Viewer_V32_11_Standalone.py)
+- [Installation and usage](./releases/TAB_Hinge_V32_11_Standalone/README.md)
+
+Grey comparison-ignored collision markers and labels, shared Setup mass/CG/hinge count for graphs and candidate scoring, optional moving CG marker. Technical failure checks remain unchanged. Existing V32.10 comparison settings are reused. GUI and full regression validation pending.
