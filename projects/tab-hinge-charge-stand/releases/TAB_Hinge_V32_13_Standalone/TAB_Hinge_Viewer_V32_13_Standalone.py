@@ -7456,10 +7456,12 @@ def review_failures(r,core):
     if r.get('batch_error'):add('scan:error','Scan error',str(r['batch_error']));return out
     if not r.get('total'):add('scan:missing','Unscanned','Rescan required');return out
     s=r.get('settings',{});pairs={}
-    for a,_,hits in r.get('marks',[]):
-        for k in hits:pairs.setdefault(k,set()).add(float(a))
-    for q in r.get('review_samples',[]):
-        for k in q['hits']:pairs.setdefault(k,set()).add(float(q['tab']))
+    if r.get('review_samples'):
+        for q in r['review_samples']:
+            for k in q['hits']:pairs.setdefault(k,set()).add(float(q['tab']))
+    else:
+        for a,_,hits in r.get('marks',[]):
+            for k in hits:pairs.setdefault(k,set()).add(float(a))
     for k,angles in sorted(pairs.items()):
         gap=review_number(r.get('pair_minima',{}).get(k))
         try:req=core.required_clearance(k,s)
@@ -7467,13 +7469,21 @@ def review_failures(r,core):
         kind='Contact / overlap' if gap is not None and gap<=1e-7 else 'Low clearance / spacing'
         contact=[q for q in r.get('review_samples',[]) if k in q['contact']]
         first_contact=min(contact,key=lambda q:q['angle']) if contact else None
+        if r.get('review_samples') and req is not None:
+            margins=[q['margins'][k] for q in r['review_samples'] if k in q['margins']]
+            if margins:gap=min(margins)+req
+            kind='Contact / overlap' if first_contact else 'Low clearance / spacing'
         detail=f'{kind}; gap {gap} mm; required {req} mm; {len(angles)} failing angles'
         if first_contact:detail+=f"; first physical contact {first_contact['tab']:.3f} deg"
         add('pair:'+k,k,detail,first_contact['tab'] if first_contact else min(angles,key=lambda a:(abs(a),a)))
-    if r.get('hits') and not pairs:add('scan:collision','Missing collision detail','Rescan required')
+    if r.get('hits') and not pairs and not r.get('review_samples'):add('scan:collision','Missing collision detail','Rescan required')
     v=r.get('v19_metrics',{});b=r.get('best',{})
-    for flag,key,label,detail in [('target_failed','opening','Opening target',f"{b.get('safe')} / {s.get('target')} deg"),('access_failed','access','UCA access',str(v.get('access'))+' mm'),('direction_failed','direction','Initial opening direction',str(v.get('initial_opening_dz'))+' mm'),('path_failed','path','Opening path dips',str(r.get('opening_path',{})))]:
+    for flag,key,label,detail in [('target_failed','opening','Opening target',f"{b.get('safe')} / {s.get('target')} deg (strict scan)"),('access_failed','access','UCA access',str(v.get('access'))+' mm')]:
         if r.get(flag):add(key,label,detail)
+    path=r.get('review_lift_path') or r.get('opening_path') or {}
+    if r.get('review_direction_failed',r.get('direction_failed',False)):add('direction','Initial opening direction',str(r.get('review_direction_dz',v.get('initial_opening_dz')))+' mm initial centroid movement')
+    if path.get('first_angle') is not None:add('path','Initial lift dips',str(path),path['first_angle'])
+    elif not r.get('review_samples') and r.get('path_failed'):add('path','Stored opening path issue',str(path))
     for b in r.get('branches',[]):
         direction=b.get('direction');end=s.get('lo' if direction=='CW' else 'hi',0)
         if end and b.get('stopped'):add('reach:'+str(direction),'Incomplete '+str(direction)+' branch',f"Reached {b.get('reach')} / {end} deg")
@@ -7484,7 +7494,7 @@ def review_failures(r,core):
             add('goal:'+str(g.get('goal')),label,f"{g.get('value')} {g.get('unit','')}; required {g.get('op')} {g.get('limit')}")
     for detail in r.get('extra_constraints',[]):
         if not any(str(detail).startswith(p) for p in prefixes):add('constraint:'+str(detail),'Additional constraint',str(detail))
-    if not core.full_range_feasible(r) and not out:add('scan:other','Other technical failure','Review scan data')
+    if not core.full_range_feasible(r) and not out and not r.get('review_samples'):add('scan:other','Other technical failure','Review scan data')
     return out
 
 def review_values(r,core,ignored=()):
@@ -7519,7 +7529,12 @@ def review_scan(app,d,current,snapshot,curves,h,planes,pairs,common,mass,hinges,
     r=out['metrics'];p=source.get('geometry_snapshot') or snapshot;out['review_preview_snapshot']=copy.deepcopy(p);core=app.core;np=core.np
     from types import SimpleNamespace
     geometry=core.App.collision_geometry(SimpleNamespace(curves={k:q for k,q in curves.items() if k not in p.get('deleted',[])},assignment=p['assignments'],collision_cache=None))
-    r['review_samples']=review_operating_samples(core,core.Mechanism(d['mode'],d['points']),geometry,r['settings'])
+    m_review=core.Mechanism(d['mode'],d['points']);r['review_samples']=review_operating_samples(core,m_review,geometry,r['settings'])
+    intended=review_intended_end(r['settings']);lip_settings=dict(r['settings'],lo=min(0.,intended),hi=max(0.,intended))
+    r['review_lift_path']=app.prev.prev.OpeningPath(geometry,lip_settings['v19']).check(m_review,lip_settings)
+    deltas=r.get('v19_metrics',{}).get('initial_opening_deltas') or {}
+    delta=deltas.get(str(1 if intended>=0 else -1));r['review_direction_dz']=delta
+    r['review_direction_failed']=delta is not None and delta < -1e-6
     try:
         tab=[q for k,q in curves.items() if k not in p.get('deleted',[]) and p['assignments'].get(k)=='TAB' and len(q)>1]
         if not tab:raise ValueError('TAB curves unavailable')
@@ -7599,10 +7614,10 @@ def add_review_tools(app,Base):
             self.review_status=tk.StringVar();ttk.Label(w,textvariable=self.review_status,wraplength=1180).pack(anchor='w')
             ttk.Label(w,text='Opening target and low clearance are graded, not blocking review failures. Physical contact caps raw usable travel. Rescan for new metrics; incomplete scores are provisional.',wraplength=1180).pack(anchor='w')
             frame=ttk.Frame(w);frame.pack(fill='both',expand=True)
-            self.review_cols=['name','mode','assessment','reviewed_assessment','raw','adjusted','coverage','opening','adjusted_opening','force','failures','unresolved','notices','ignored','service_angle']+[x[0] for x in REVIEW_CRITERIA if x[0] not in ('opening','force')]+['technical','source','first','link_mass','step']
+            self.review_cols=['name','mode','assessment','reviewed_assessment','raw','adjusted','coverage','opening','adjusted_opening','force','failures','unresolved','notices','ignored','service_angle','contact_stop']+[x[0] for x in REVIEW_CRITERIA if x[0] not in ('opening','force')]+['technical','source','first','link_mass','step']
             t=ttk.Treeview(frame,columns=self.review_cols,show='headings',selectmode='extended');self.rt=t
             h=ttk.Scrollbar(frame,orient='horizontal',command=t.xview);v=ttk.Scrollbar(frame,orient='vertical',command=t.yview);t.configure(xscrollcommand=h.set,yscrollcommand=v.set);h.pack(side='bottom',fill='x');v.pack(side='right',fill='y');t.pack(fill='both',expand=True)
-            labels={'raw':'Raw /100','adjusted':'Adjusted /100','coverage':'Coverage %','first':'Strict first fail deg','link_mass':'Link mass kg','step':'Scan step deg','assessment':'Operating assessment','reviewed_assessment':'After exceptions','technical':'Strict scan (diagnostic)','failures':'Initial / scan issues','notices':'Score / limit notices','unresolved':'Unresolved issues','service_angle':'Service pose deg','adjusted_opening':'Adjusted opening deg'}
+            labels={'raw':'Raw /100','adjusted':'Adjusted /100','coverage':'Coverage %','first':'Strict first fail deg','link_mass':'Link mass kg','step':'Scan step deg','assessment':'Operating assessment','reviewed_assessment':'After exceptions','technical':'Strict scan (diagnostic)','failures':'Initial / scan issues','notices':'Score / limit notices','unresolved':'Unresolved issues','service_angle':'Service pose deg','contact_stop':'First physical contact deg','adjusted_opening':'Adjusted opening deg'}
             labels.update({k:l+' ['+u+']' for k,l,_,_,_,u in REVIEW_CRITERIA})
             for k in self.review_cols:t.heading(k,text=labels.get(k,k.title()),command=lambda k=k:self.review_render(k));t.column(k,width=185 if k in ('name','source') else 120,stretch=False)
             t.bind('<Double-1>',lambda e:self.review_inspect());self.review_sort=('adjusted',True);self.review_render()
@@ -7654,7 +7669,7 @@ def add_review_tools(app,Base):
                 if not fresh and known:status+=' (stored)'
                 rec=dict(index=i,ident=ident,name=d.get('name','Unnamed'),mode=d.get('mode'),technical=status,raw=a,adjusted=b,coverage=bc,raw_coverage=ac,failures=len(fail),ignored=len(ignored),source=self.review_source if fresh else 'Stored; rescan advised',first=(r.get('best',{}).get('first') or {}).get('angle'),link_mass=r.get('v19_metrics',{}).get('estimated_link_mass_kg'),step=r.get('settings',{}).get('step'),details=fail,ignored_keys=sorted(ignored),reasons={k:glob.get(k,local.get(k)) for k in ignored},raw_points=ap,adjusted_points=bp,adjusted_metrics=adj,all_metrics=r)
                 rec.update(raw);rec['assessment']=review_assessment(r);rec['reviewed_assessment']=review_assessment(r,ignored)
-                rec['adjusted_opening']=adj.get('opening');rec['service_angle']=raw.get('service_angle')
+                rec['adjusted_opening']=adj.get('opening');rec['service_angle']=raw.get('service_angle');rec['contact_stop']=(raw.get('stop') or {}).get('angle')
                 rec['failures']=sum(review_issue_kind(f,r) in ('Initial contact','Initial lift issue','Scan issue') for f in fail)
                 rec['notices']=len(fail)-rec['failures'];rec['unresolved']=sum(review_issue_kind(f,r) in ('Initial contact','Initial lift issue','Scan issue') and f['key'] not in ignored for f in fail)
                 out.append(rec)
@@ -8038,18 +8053,28 @@ def review_change_exceptions(store,keys,reason=None,restore=False):
 
 def review_preview_angle(f,r):
     if f.get('angle') is not None:return float(f['angle'])
-    s=r.get('settings',{});sign=1 if s.get('hi',0)>0 else -1
-    k=f['key'];path=r.get('opening_path') or {};b=r.get('best') or {}
+    s=r.get('settings',{});sign=1 if review_intended_end(s)>=0 else -1
+    k=f['key'];path=r.get('review_lift_path') or r.get('opening_path') or {};b=r.get('best') or {}
     if k=='path':
         a=path.get('first_angle')
         if a is None:a=path.get('worst_angle')
         return None if a is None else float(a)
     if k=='direction':return sign*.5
-    if k=='opening':return sign*float(b.get('safe',0))
+    if k=='opening':
+        samples=r.get('review_samples') or [];usable=[]
+        for row in samples:
+            if row['contact']:break
+            usable.append(row)
+        return sign*float(usable[-1]['angle'] if usable else 0) if samples else sign*float(b.get('safe',0))
     if k.startswith('reach:'):
         branch=next((x for x in r.get('branches',[]) if x.get('direction')==k[6:]),None)
         return None if branch is None else float(branch.get('reach',0))
-    if k in ('access','goal:access','goal:elevation'):return sign*90.
+    if k in ('access','goal:access','goal:elevation'):
+        usable=[]
+        for row in r.get('review_samples') or []:
+            if row['contact']:break
+            if row['angle']<=90.+1e-8:usable.append(row)
+        return sign*float(usable[-1]['angle']) if usable else sign*90.
     if k=='goal:change_point':return sign*float((r.get('kinematic_limit') or {}).get('reach',0))
     return None
 
@@ -8204,7 +8229,8 @@ def review_assessment(r,ignored=()):
     if r.get('batch_error'):return 'SCAN ERROR'
     if not r.get('review_samples'):return 'RESCAN'
     ignored=set(ignored);lip=float(r.get('settings',{}).get('v19',{}).get('initial_lift_deg',5.))
-    if (r.get('path_failed') and 'path' not in ignored and (r.get('opening_path') or {}).get('first_angle') is not None) or (r.get('direction_failed') and 'direction' not in ignored):
+    path=r.get('review_lift_path') or r.get('opening_path') or {}
+    if (path.get('first_angle') is not None and 'path' not in ignored) or (r.get('review_direction_failed',r.get('direction_failed',False)) and 'direction' not in ignored):
         return 'INITIAL LIFT ISSUE'
     for row in r['review_samples']:
         if any('pair:'+k not in ignored for k in row['contact']):
@@ -8266,6 +8292,9 @@ def review_make_gif(core,design,snapshot,curves,geom_hash,metrics,opening,path):
         q=m.solve_tab(sign*float(a))
         if q is None:raise ValueError('Animation pose unreachable; rescan.')
         poses.append(q[1])
+    from types import SimpleNamespace
+    source=SimpleNamespace(curves={k:q for k,q in curves.items() if k not in deleted},assignment=assignments,collision_cache=None)
+    engine=core.Engine19(core.App.collision_geometry(source));engine.mechanism=m
     parts=[np.asarray(q) for k,q in curves.items() if k not in deleted and (assignments[k]!='Unassigned' or s.get('unassigned'))]
     tab=[np.asarray(q) for k,q in curves.items() if k not in deleted and assignments[k]=='TAB']
     bounds=np.vstack(parts+[q@p[0].T+p[1] for p in poses for q in tab]+[np.asarray(list(p[3].values())) for p in poses])
@@ -8277,11 +8306,10 @@ def review_make_gif(core,design,snapshot,curves,geom_hash,metrics,opening,path):
             if k in deleted or (assignments[k]=='Unassigned' and not s.get('unassigned')):continue
             q=np.asarray(q);q=q@R.T+T if assignments[k]=='TAB' else q
             ax.plot(q[:,0],q[:,1],color=core.COLORS.get(assignments[k],'#999999'),lw=1.4)
-        for a,b in core.topology_edges(m.mode):
-            if a in core.ground_joint_keys(m.mode) and b in core.ground_joint_keys(m.mode):continue
-            q=np.array([pose[3][a],pose[3][b]]);ax.plot(q[:,0],q[:,1],color='#334155',lw=2.4,marker='o',ms=3)
+        for _,shape in engine.moving_link_geometries(pose,m,s).values():review_preview_shape(ax,shape,'#334155',2.4)
+        for pt in pose[3].values():ax.plot([pt[0]],[pt[1]],'o',color='#334155',ms=3)
         ax.set_xlim(lo[0]-pad,hi[0]+pad);ax.set_ylim(lo[1]-pad,hi[1]+pad);ax.set_aspect('equal',adjustable='box')
-        ax.grid(True,alpha=.2);ax.set_title(f"{design.get('name','Candidate')} | TAB {angle:.1f} deg / {opening:.1f} deg\nSampled raw usable travel; comparison exceptions not applied",fontsize=10)
+        ax.grid(True,alpha=.2);ax.set_title(f"{design.get('name','Candidate')} | TAB {angle:.1f} deg / {opening:.1f} deg\n{review_assessment(metrics)} | sampled contact limit; no exceptions",fontsize=10)
         canvas.draw();im=Image.fromarray(np.asarray(canvas.buffer_rgba()).copy()).convert('RGB');images.append(im)
     images[0].save(path,save_all=True,append_images=images[1:]+images[-2:0:-1],duration=75,loop=0)
 
