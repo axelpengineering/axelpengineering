@@ -7835,8 +7835,9 @@ def add_review_tools(app,Base):
                 cfg=copy.deepcopy(self.rc);rows=handoff_rows(records,ranked);byid={r['ident']:r for r in rows};chosen=[byid[r['ident']] for r in ranked[:n]]
                 errors=[];manifest=[];curves=copy.deepcopy(self.all_curves)
                 if include_app:
-                    try:self._handoff_core=core;handoff_app(self,dest/'App')
-                    except Exception as exc:errors.append('Interactive app package: '+str(exc))
+                    try:handoff_app(self,dest/'App',core)
+                    except Exception as exc:
+                        errors.append('Interactive app package: '+str(exc));shutil.rmtree(dest/'App',ignore_errors=True)
                 for i,r in enumerate(chosen,1):
                     d=copy.deepcopy(self.designs[r['index']]);fresh=self.review_results.get(r['ident']) or {};snap=fresh.get('review_preview_snapshot') or d.get('geometry_snapshot')
                     name=''.join(c if c.isalnum() or c in '-_' else '_' for c in r['name'])[:55] or 'candidate'
@@ -7860,6 +7861,7 @@ def add_review_tools(app,Base):
                         try:
                             actual=review_make_gif(core,d,snap,curves,self.geometry_hash,r['all_metrics'],extent,filename,mode,r.get('ignored_keys',[]))
                             item.update(rendered=actual,status='CLOSED ONLY' if actual<=0 else 'EXPORTED',notes=r.get('export_contact_reason','') if mode=='first_collision' else '')
+                            if mode=='first_collision' and actual<extent-1e-6:item['notes']+='; further clipped by rendered-pose check'
                         except Exception as exc:
                             errors.append(r['name']+' / '+mode+': '+str(exc));item.update(status='ERROR',notes=str(exc))
                         manifest.append(item)
@@ -7888,8 +7890,8 @@ def add_review_tools(app,Base):
                     for ax,key,label in zip(axes,('seam','access','elevation'),('TAB/BAB gap [mm]','UCA margin [mm]','Elevation margin [mm]')):
                         ax.plot([p['angle'] for p in usable],[p[key] if p[key] is not None else float('nan') for p in usable],label=r['name']);ax.set_ylabel(label);ax.grid(alpha=.2)
                 axes[0].legend(fontsize=8);axes[-1].set_xlabel('TAB opening [deg]');fig.suptitle('Geometry versus opening — raw scan usable range');fig.tight_layout();fig.savefig(graphs/'07_Geometry_Curves.png')
-                handoff_html(dest/'OPEN_COMPARISON.html',rows,cfg)
-                (dest/'START_HERE.txt').write_text('TAB Hinge V32.15 | Engineering handoff\n\n1. Open OPEN_COMPARISON.html in any browser for readable engineering tables.\n2. Tables: all candidates, scoring, issues, motion and force curves, GIF manifest (Excel-compatible CSV).\n3. Graphs: engineering measurements and curves for the selected top-ranked candidates.\n4. Animations: one folder per top candidate. first_collision.gif stops before the first sampled physical contact over the entire intended kinematic branch; no comparison waivers or markers. full_kinematic.gif shows full reach with red contact, orange clearance, grey ignored markers. Zero-opening is a static closed pose. Near-closed and finite sampling do not guarantee continuous clearance.\n5. App: '+('included, see App/START_HERE.txt. Contains private geometry and all saved designs; share only with authorized teammates.' if include_app else 'not requested.')+'\n6. Data: exact exported comparison measurements and settings.\n\nRaw scan metrics and GIF full-branch extents can differ. Full kinematic reach is limited by the existing 180-degree solver horizon. Force is quasi-static per hinge. Rankings use adjusted score with complete coverage first, not an engineering approval.\n\nExport errors / skips:\n'+('\n'.join(errors) if errors else 'None'),encoding='utf-8')
+                handoff_html(dest/'OPEN_COMPARISON.html',rows,cfg,(dest/'App'/'START_HERE.txt').is_file())
+                (dest/'START_HERE.txt').write_text('TAB Hinge V32.15 | Engineering handoff\n\n1. Open OPEN_COMPARISON.html in any browser for readable engineering tables.\n2. Tables: all candidates, scoring, issues, motion and force curves, GIF manifest (Excel-compatible CSV).\n3. Graphs: engineering measurements and curves for the selected top-ranked candidates.\n4. Animations: one folder per top candidate. first_collision.gif stops before the first sampled physical contact over the entire intended kinematic branch; no comparison waivers or markers. full_kinematic.gif shows full reach with red contact, orange clearance, grey ignored markers. Zero-opening is a static closed pose. Near-closed and finite sampling do not guarantee continuous clearance.\n5. App: '+('included, see App/START_HERE.txt. Contains private geometry and all saved designs; share only with authorized teammates.' if (dest/'App'/'START_HERE.txt').is_file() else 'not requested or incomplete; see export issues.')+'\n6. Data: exact exported comparison measurements and settings.\n\nRaw scan metrics and GIF full-branch extents can differ. Full kinematic reach is limited by the existing 180-degree solver horizon. Force is quasi-static per hinge. Rankings use adjusted score with complete coverage first, not an engineering approval.\n\nExport errors / skips:\n'+('\n'.join(errors) if errors else 'None'),encoding='utf-8')
                 archive=shutil.make_archive(str(dest),'zip',root_dir=dest.parent,base_dir=dest.name)
                 self.review_status.set('Handoff exported: '+archive)
                 messagebox.showinfo('Export complete',archive+'\n\nFolder: '+str(dest)+('\n\nPartial export issues:\n'+'\n'.join(errors) if errors else ''),parent=self.review_window)
@@ -8393,9 +8395,16 @@ def review_make_gif(core,design,snapshot,curves,geom_hash,metrics,opening,path,m
             break
         solved_angles.append(float(a));poses.append(q[1])
     if not poses:raise ValueError('Closed pose unavailable.')
-    actual=solved_angles[-1]
     source=SimpleNamespace(curves={k:q for k,q in curves.items() if k not in deleted},assignment=assignments,collision_cache=None)
     engine=core.Engine19(core.App.collision_geometry(source));engine.mechanism=m
+    if not full:
+        for i,(a,pose) in enumerate(zip(solved_angles,poses)):
+            _,hits,values,pairs=engine.collision_measure(pose,sign*a,s,m)
+            contacts=[k for k in hits if values[k]<=1e-7 or pairs[k][0].intersects(pairs[k][1])]
+            if contacts:
+                # A closed-position contact still gets a clearly labelled static image.
+                keep=max(1,i);solved_angles=solved_angles[:keep];poses=poses[:keep];break
+    actual=solved_angles[-1]
     parts=[np.asarray(q) for k,q in source.curves.items() if assignments[k]!='Unassigned' or s.get('unassigned')]
     tab=[np.asarray(q) for k,q in source.curves.items() if assignments[k]=='TAB']
     bounds=np.vstack(parts+[q@p[0].T+p[1] for p in poses for q in tab]+[np.asarray(list(p[3].values())) for p in poses])
@@ -8421,7 +8430,7 @@ def review_make_gif(core,design,snapshot,curves,geom_hash,metrics,opening,path,m
             note=f"Contact: {counts['contact']} | Clearance: {counts['clearance']} | Ignored: {counts['ignored']}"
             title='FULL KINEMATIC — diagnostic, may collide'
         else:
-            note='Stops before first sampled physical contact; comparison exceptions not applied'
+            note='Closed-only pose; no demonstrated opening' if actual<=0 else 'Stops before first sampled physical contact; comparison exceptions not applied'
             title='FIRST-COLLISION LIMIT — presentation'
         ax.set_xlim(lo[0]-pad,hi[0]+pad);ax.set_ylim(lo[1]-pad,hi[1]+pad);ax.set_aspect('equal',adjustable='box')
         ax.grid(True,alpha=.2);ax.set_title(f"{design.get('name','Candidate')} | TAB {angle:.1f} / {actual:.1f} deg\n{title}\n{note}",fontsize=9)
@@ -8470,7 +8479,7 @@ def handoff_rows(records,ranked):
         out.append(r)
     return sorted(out,key=lambda r:(r['rank'] is None,r['rank'] or 0,r['name']))
 
-def handoff_html(path,rows,cfg):
+def handoff_html(path,rows,cfg,include_app=False):
     import html
     esc=lambda x:html.escape(str(x),quote=True)
     def display(x):
@@ -8494,7 +8503,7 @@ def handoff_html(path,rows,cfg):
     body{font:15px system-ui,sans-serif;color:#182333;background:#f6f8fb;margin:0 auto;padding:28px;max-width:1500px}h1{margin-bottom:4px}h2{margin-top:32px;font-size:20px}.scroll{overflow-x:auto;background:white;border:1px solid #d4dce6;border-radius:8px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}th{background:#25364d;color:white}td{font-variant-numeric:tabular-nums}tr:nth-child(even){background:#f1f5f9}a{color:#164e88}p{max-width:1000px} @media print{body{padding:0;background:white}table{font-size:9px}th,td{padding:4px}.scroll{overflow:visible}}
     </style><h1>TAB hinge engineering comparison</h1><p>Blue Sky Solar | V32.15 handoff</p>'''
     page+=f'<p>Project force assumptions: mass {mass} kg, {hinges} hinges, vehicle CG Y/Z {cg} mm (blank = estimated skin centre). See the raw measurements and actual service measurement angles; missing data is shown as —.</p>'
-    page+='<p><a href="Tables/Engineering_Comparison.csv">Engineering comparison CSV</a> · <a href="Tables/Scoring_Details.csv">Scoring details CSV</a> · <a href="Graphs/">Graphs folder</a> · <a href="Animations/">Animations folder</a> · <a href="App/START_HERE.txt">Viewer instructions</a></p>'
+    page+='<p><a href="Tables/Engineering_Comparison.csv">Engineering comparison CSV</a> · <a href="Tables/Scoring_Details.csv">Scoring details CSV</a> · <a href="Graphs/">Graphs folder</a> · <a href="Animations/">Animations folder</a>'+(' · <a href="App/START_HERE.txt">Viewer instructions</a>' if include_app else '')+'</p>'
     page+='<p>Raw operating metrics are measured within the configured comparison scan. First-contact GIF extents are checked separately over the full kinematic branch for exported candidates. Adjusted scores can use exceptions; neither scoring nor animation certifies physical feasibility. Force is quasi-static per hinge. Service values at different angles are not directly equivalent.</p>'
     page+=''.join(tables)+'<h2>Scoring criteria</h2><div class="scroll"><table><thead><tr><th>Criterion</th><th>Weight</th><th>Target</th><th>Meaning</th></tr></thead><tbody>'+criteria+'</tbody></table></div></html>'
     path.write_text(page,encoding='utf-8')
@@ -8531,7 +8540,7 @@ def handoff_first_contact(core,design,snapshot,curves,geom_hash,metrics,extent):
         last=a
     return dict(opening=last,contact=None,pairs=[],reason='No sampled physical contact before kinematic limit')
 
-def handoff_app(viewer,folder):
+def handoff_app(viewer,folder,core):
     """Write a portable independent project snapshot without saving over the original."""
     import shutil,hashlib
     folder.mkdir(parents=True,exist_ok=True);src=viewer.folder/'TAB_Hinge_Section.csv'
@@ -8541,7 +8550,7 @@ def handoff_app(viewer,folder):
     snap=copy.deepcopy(viewer.snapshot());m=viewer.mechanism
     state=dict(snap,origin_csv_mm=viewer.origin.tolist(),pivot=viewer.pivot.tolist(),
         mechanism=None if m is None else {'mode':m.mode,'points':m.serial()},
-        fourbar=None if m is None or m.mode!='4-bar' else [m.p[k].tolist() for k in viewer._handoff_core.JOINTS['4-bar']],
+        fourbar=None if m is None or m.mode!='4-bar' else [m.p[k].tolist() for k in core.JOINTS['4-bar']],
         effort_inputs=[v.get() for v in viewer.effort_vars],tab_drive_limits=list(viewer.manual_limits),drive_coordinate='TAB',
         trace_visibility={k:v.get() for k,v in viewer.trace.items()},
         scan_ui={k:getattr(viewer,k).get() for k in ('lo','hi','step','target','threshold','link_half_width','obstacle_half_width','joint_relief_radius','unassigned','seam','live','show_fail_samples','snap_refine')},
