@@ -7802,6 +7802,7 @@ def add_visual_load_tools(app,Base):
             self.root.lift()
 
         def apply_load_inputs(self):
+            if self.review_busy:return messagebox.showinfo('Mass / CG','Finish the active comparison scan before changing load assumptions.',parent=self.root)
             try:values=validated_load_inputs(*(self.load_edit[k].get() for k in ('mass','hinges','cy','cz')))
             except (ValueError,TypeError) as e:return messagebox.showerror('Mass / CG',str(e),parent=self.root)
             changed=values!=self.load_values
@@ -7834,7 +7835,7 @@ def add_visual_load_tools(app,Base):
             m=getattr(self,'mechanism',None);name=getattr(self,'active_design',None)
             # Never use library selection as identity. Match the actual active geometry.
             if m is not None and name:
-                matches=[d for d in self.designs if d.get('name')==name and d.get('mode')==m.mode and d.get('points')==m.serial() and d.get('signature')==self.signature()]
+                matches=[d for d in self.designs if d.get('name')==name and d.get('mode')==m.mode and d.get('points')==m.serial() and (d.get('signature')==self.signature() or (d.get('geometry_snapshot') or {}).get('geometry_hash')==self.geometry_hash and (d.get('geometry_snapshot') or {}).get('assignments')==self.assignment and sorted((d.get('geometry_snapshot') or {}).get('deleted',[]))==sorted(self.deleted))]
                 if len(matches)==1:local=cfg.get('exceptions',{}).get(review_id(matches[0]),{})
             return glob,local
 
