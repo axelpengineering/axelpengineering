@@ -1,0 +1,9 @@
+# TAB Hinge V32.12 standalone (development)
+
+Independent viewer based on V32.11. Install Python 3.13 with Tkinter, then `py -3.13 -m pip install -r requirements.txt` and run Run_TAB_Hinge.bat, or run the standalone Python file. Select the existing project folder containing TAB_Hinge_Section.csv.
+
+Library > Evaluate candidates > Rescan all > Inspect failures. The failure inspector now previews the selected row automatically in a separate mechanism plot. Collision pairs use the recorded first failing angle and the matching scan geometry and settings; selected geometry is outlined and the contact/nearest points are circled in purple. Zoom to selected contact is optional; the plot toolbar also supports pan/zoom. Common-setup scans retain their geometry snapshot for this preview. Original candidates and active mechanism are not changed. Design-wide constraints with no meaningful pose show an explanation instead. Older stored results without matching snapshots require rescanning.
+
+Ignore selected applies to selected rows in this candidate (Ctrl/Shift multi-select). Ignore all failures applies to every eligible row in this candidate, irrespective of selection. Ignore selected across candidates applies selected failure keys globally; separate restore buttons clear local or global exceptions. Existing global exceptions are preserved; restoring local ones does not override global ones. Scan errors remain non-waivable. Technical verdict and raw score are not changed by exception controls. Adjusted score, failure count and preview update immediately. Existing V32.10 comparison settings, grey markers, Setup mass/CG, graphs and Share are retained.
+
+Tests: `py -3.13 -m unittest -v test_candidate_review test_visual_load test_bulk_preview`. GUI and full regression execution remain outstanding. No private geometry included.
