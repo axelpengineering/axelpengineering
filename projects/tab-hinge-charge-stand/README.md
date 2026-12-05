@@ -246,3 +246,11 @@ Grey comparison-ignored collision markers and labels, shared Setup mass/CG/hinge
 - [Viewer](./releases/TAB_Hinge_V32_12_Standalone/TAB_Hinge_Viewer_V32_12_Standalone.py)
 
 Ignore all eligible failures in the selected candidate, separate global exception actions, multi-select, and automatic collision-pose preview including common-setup snapshots. GUI/regression validation pending.
+
+
+## V32.13 operating comparison and exports (development)
+
+- [Standalone release folder](./releases/TAB_Hinge_V32_13_Standalone/)
+- [Viewer](./releases/TAB_Hinge_V32_13_Standalone/TAB_Hinge_Viewer_V32_13_Standalone.py)
+
+Initial-only dip check, graded opening and clearance, physical-contact-limited operating range, force-curve overlay, criterion descriptions, CSV/PNG/GIF comparison export. Strict scan diagnostics retained separately. GUI and regression validation pending.
