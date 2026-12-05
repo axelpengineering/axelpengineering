@@ -262,3 +262,11 @@ Initial-only dip check, graded opening and clearance, physical-contact-limited o
 - [Viewer](./releases/TAB_Hinge_V32_14_Standalone/TAB_Hinge_Viewer_V32_14_Standalone.py)
 
 Clean adjusted-opening GIF and full kinematic diagnostic GIF with red/orange/grey collision markers per candidate, plus export manifest. Zero-travel designs can export a closed-state GIF. Prior comparison tools retained. GUI and regression validation pending.
+
+
+## V32.15 organized engineering handoff (development)
+
+- [Standalone release folder](./releases/TAB_Hinge_V32_15_Standalone/)
+- [Viewer](./releases/TAB_Hinge_V32_15_Standalone/TAB_Hinge_Viewer_V32_15_Standalone.py)
+
+First-contact and full kinematic GIFs, readable engineering comparison tables, measured-unit graphs, organized ZIP handoff, optional interactive app and project snapshot. GUI/export/reopen and regression validation pending.
