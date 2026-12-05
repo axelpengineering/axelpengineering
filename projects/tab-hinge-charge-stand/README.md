@@ -254,3 +254,11 @@ Ignore all eligible failures in the selected candidate, separate global exceptio
 - [Viewer](./releases/TAB_Hinge_V32_13_Standalone/TAB_Hinge_Viewer_V32_13_Standalone.py)
 
 Initial-only dip check, graded opening and clearance, physical-contact-limited operating range, force-curve overlay, criterion descriptions, CSV/PNG/GIF comparison export. Strict scan diagnostics retained separately. GUI and regression validation pending.
+
+
+## V32.14 dual GIF comparison exports (development)
+
+- [Standalone release folder](./releases/TAB_Hinge_V32_14_Standalone/)
+- [Viewer](./releases/TAB_Hinge_V32_14_Standalone/TAB_Hinge_Viewer_V32_14_Standalone.py)
+
+Clean adjusted-opening GIF and full kinematic diagnostic GIF with red/orange/grey collision markers per candidate, plus export manifest. Zero-travel designs can export a closed-state GIF. Prior comparison tools retained. GUI and regression validation pending.
