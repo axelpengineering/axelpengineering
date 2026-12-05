@@ -220,3 +220,12 @@ Development verification: 132 regression tests passed across isolated version ru
 - [Standalone Python application](./releases/TAB_Hinge_V32_8_Standalone/TAB_Hinge_Viewer_V32_8_Standalone.py)
 
 Every new release should be independently runnable: a single viewer source file with no dependency on earlier viewer files, its own requirements, launcher, instructions and regression tests, and a downloadable ZIP. The private project CSV and JSON files remain separate. V32.8 standalone embeds the exact previous viewer sources with isolated namespaces. It passed 136 regression tests and a Linux GUI launch and diagnostic export with a temporary copy of the saved project. Windows-specific validation is outstanding.
+
+
+## V32.10 candidate evaluation (development)
+
+- [Independent standalone folder](./releases/TAB_Hinge_V32_10_Standalone/)
+- [Viewer source](./releases/TAB_Hinge_V32_10_Standalone/TAB_Hinge_Viewer_V32_10_Standalone.py)
+- [Instructions](./releases/TAB_Hinge_V32_10_Standalone/README.md)
+
+Weighted candidate evaluation, comparison-only exceptions, common or saved setup scans, and closed-state grace in Setup. V32.9 force graphs and Share retained. GUI and regression validation pending.
